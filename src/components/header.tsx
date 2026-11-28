@@ -9,7 +9,6 @@ import useSiteTexts from "../hooks/useSiteTexts";
 const SECTIONS = [
   { id: "apropos", textKey: "nav.about" },
   { id: "parcours", textKey: "nav.parcours" },
-  { id: "competences", textKey: "nav.skills" },
   { id: "projets", textKey: "nav.projects" },
   { id: "contact", textKey: "nav.contact" },
 ];
@@ -22,6 +21,8 @@ function Header() {
   const { revealed } = useTransition();
   const isHomePage = location.pathname === "/";
   const isProjectsPage = location.pathname.toLowerCase() === "/projectsd";
+  // Accueil en carte : en-tête toujours visible, 4 liens, bouton « M'écrire » sur mobile (maquette accueil-motion)
+  const isWorld = isHomePage && !prefersReducedMotion();
   const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const isFirstRender = useRef(true);
@@ -67,7 +68,7 @@ function Header() {
         toggleClass: { targets: header, className: "header--scrolled" },
       });
 
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion() || isWorld) return;
 
       const hide = gsap.to(header, {
         yPercent: -100,
@@ -90,7 +91,7 @@ function Header() {
         },
       });
     },
-    { scope: headerRef }
+    { scope: headerRef, dependencies: [isWorld], revertOnUpdate: true }
   );
 
   // Menu mobile : ouverture en cascade GSAP
@@ -186,7 +187,7 @@ function Header() {
   };
 
   return (
-    <header className="header" ref={headerRef}>
+    <header className={`header${isWorld ? " header--world" : ""}`} ref={headerRef}>
       <div className="header__inner">
         <TransitionLink className="header__brand" to="/" onClick={() => setIsMenuOpen(false)}>
           Maël Llado
@@ -207,17 +208,25 @@ function Header() {
               </TransitionLink>
             );
           })}
-          <TransitionLink
-            to="/ProjectsD"
-            className={isProjectsPage ? "is-active" : ""}
-            aria-current={isProjectsPage ? "page" : undefined}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            {t("nav.projectsDetail")}
-          </TransitionLink>
+          {!isWorld && (
+            <TransitionLink
+              to="/ProjectsD"
+              className={isProjectsPage ? "is-active" : ""}
+              aria-current={isProjectsPage ? "page" : undefined}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              {t("nav.projectsDetail")}
+            </TransitionLink>
+          )}
         </nav>
 
-        <div>
+        {isWorld && (
+          <TransitionLink className="btn header__cta" to="/#contact">
+            {t("cta.write")}
+          </TransitionLink>
+        )}
+
+        {!isWorld && (
           <button
             className="header__menu"
             type="button"
@@ -228,12 +237,14 @@ function Header() {
           >
             {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-        </div>
+        )}
       </div>
 
-      <div className="header__progress" aria-hidden="true">
-        <span />
-      </div>
+      {!isWorld && (
+        <div className="header__progress" aria-hidden="true">
+          <span />
+        </div>
+      )}
     </header>
   );
 }

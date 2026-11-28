@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page d'erreur v2 « Hors de la carte » + chargement « Le tracé » — maquette refonte</title>
+<style>
+/* Polices et tokens : ceux de design/accueil-motion.html */
+@font-face { font-family: "Clash Display"; src: url("../src/assets/fonts/ClashDisplay-Variable.woff2") format("woff2"); font-weight: 200 700; font-display: swap; }
+@font-face { font-family: "Supreme"; src: url("../src/assets/fonts/Supreme-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+:root { color-scheme: dark; --bg:#1c1e22; --card:#25282d; --ink:#edebe7; --ink-2:#b3b6bc; --hair:rgba(255,255,255,.09);
+  --lagon:#33c4f2; --menthe:#44d6a0; --mandarine:#ff8b42; --soleil:#ffd04d; --shadow-a:.62; --shadow-b:.34;
+  --ease:cubic-bezier(.22,1,.36,1); --pad:clamp(1.25rem,5vw,4rem); }
+:root[data-fond="clair"] { color-scheme:light; --bg:#e7e6e2; --card:#f7f6f3; --ink:#17191c; --ink-2:#4b5058; --hair:rgba(0,0,0,.09);
+  --lagon:#0b93c6; --menthe:#0e9a6c; --mandarine:#e2621a; --soleil:#d39e00; --shadow-a:.52; --shadow-b:.28; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html { background:var(--bg); color:var(--ink); font:400 1.0625rem/1.55 "Supreme",system-ui,sans-serif; -webkit-font-smoothing:antialiased; overflow-x:clip; transition:background .4s; }
+h1 { font-family:"Clash Display",sans-serif; font-weight:600; line-height:1; letter-spacing:-.02em; }
+a { color:inherit; text-decoration:none; }
+:focus-visible { outline:2px solid var(--lagon); outline-offset:3px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 1.4rem; border-radius:999px; font:600 1rem "Supreme"; white-space:nowrap; cursor:pointer;
+  color:var(--ink); background:none; border:1.5px solid var(--ink); transition:background .25s,color .25s; }
+.btn:hover { background:var(--ink); color:var(--bg); }
+.btn[hidden] { display:none; }
+.btn--full { background:var(--ink); color:var(--bg); } .btn--full:hover { background:transparent; color:var(--ink); }
+.tone-lagon { --tone:var(--lagon); } .tone-menthe { --tone:var(--menthe); } .tone-mandarine { --tone:var(--mandarine); } .tone-soleil { --tone:var(--soleil); } .tone-none { --tone:var(--ink-2); }
+/* Ombre colorée des panneaux, identique à .lift de la maquette */
+.lift { background:var(--card);
+  box-shadow:0 50px 160px -40px color-mix(in srgb,var(--tone) calc(var(--shadow-a) * 100%),transparent),
+             0 18px 60px -22px color-mix(in srgb,var(--tone) calc(var(--shadow-b) * 100%),transparent),
+             0 0 0 1px color-mix(in srgb,var(--tone) 18%,transparent); }
+
+.header { position:relative; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem var(--pad); background:var(--bg); }
+.header__logo { font:600 1.05rem "Clash Display"; }
+.header__nav { display:flex; gap:1.6rem; font-size:.95rem; color:var(--ink-2); } .header__nav a:hover { color:var(--ink); }
+
+/* ===== .site-map : la carte du site vue de loin (vue d'ensemble) ===== */
+.page { position:relative; height:calc(100svh - 4.5rem); overflow:hidden; }
+.site-map { position:absolute; inset:0; transform-origin:var(--ox,10%) var(--oy,24%); }
+.site-map.is-plunge { transform:scale(3.2); opacity:0; transition:transform .9s cubic-bezier(.65,0,.35,1), opacity .45s ease .45s; }
+.site-map__trace { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.site-map__trace path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.site-map__ghost { stroke:var(--ink-2); stroke-width:1.5; stroke-dasharray:1 9; opacity:.35; }
+.site-map__strand { stroke-dasharray:1 1; }
+.site-map__branch { stroke:var(--ink-2); stroke-width:1.5; stroke-dasharray:1 1; }
+.site-map__fray { opacity:0; transition:opacity .4s var(--ease); } .site-map__fray.is-on { opacity:1; }
+.site-map__head { opacity:0; } .site-map__head.is-on { opacity:1; }
+/* Arrêts : un par chapitre, cliquables (c'est la navigation de la 404) */
+.site-map__stops { list-style:none; }
+.site-map__stop { --c:var(--lagon); position:absolute; left:calc(var(--x) * 1px - 5px); top:calc(var(--y) * 1px - 22px); z-index:3; }
+.site-map__stop a { display:flex; align-items:center; gap:.6rem; min-height:44px; padding-right:.5rem; font:600 1.05rem "Clash Display"; color:var(--ink-2); transition:color .4s; }
+.site-map__stop a::before { content:""; flex:none; width:10px; height:10px; border-radius:50%; box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent); transition:background .4s, transform .4s var(--ease); }
+.site-map__stop a span { background:var(--bg); padding:.05rem .3rem; border-radius:6px; }   /* la ligne passe sous les textes, jamais à travers */
+.site-map__stop.is-on a { color:var(--ink); } .site-map__stop.is-on a::before { background:var(--c); transform:scale(1.25); }
+.site-map__stop a:hover span { text-decoration:underline; text-underline-offset:5px; }
+.site-map__stop--menthe { --c:var(--menthe); } .site-map__stop--mandarine { --c:var(--mandarine); } .site-map__stop--soleil { --c:var(--soleil); }
+
+/* ===== .error-card : un panneau posé hors du tracé ===== */
+.error-card { position:absolute; z-index:4; left:var(--pad); bottom:4.6rem; width:min(500px,40vw); padding:clamp(1.5rem,2.6vw,2.3rem); border-radius:28px;
+  opacity:0; transform:translateY(28px); clip-path:inset(0 0 100% 0 round 28px);
+  transition:opacity .7s var(--ease), transform .9s var(--ease), clip-path .9s var(--ease); }
+.error-card.is-on { opacity:1; transform:none; clip-path:inset(-260px round 28px); }   /* marge large : le clip ne coupe jamais l'ombre */
+.error-card__title { font-size:clamp(1.8rem,2.8vw,2.6rem); max-width:16ch; }
+.error-card__message { margin-top:1rem; max-width:40ch; color:var(--ink-2); }
+.error-card__actions { display:flex; flex-wrap:wrap; gap:.7rem; margin-top:1.6rem; }
+.error-card__detail { margin-top:1rem; font-size:.9rem; color:var(--ink-2); }
+.error-card__detail summary { cursor:pointer; min-height:44px; display:flex; align-items:center; width:max-content; text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--hair); }
+.error-card__detail code { display:block; font:.85rem ui-monospace,monospace; color:var(--ink); }
+
+/* HUD de la maquette : chapitre + barre ; ici il sert aussi de mini-chargement */
+.hud { position:fixed; left:var(--pad); bottom:1.2rem; z-index:40; display:flex; align-items:center; gap:.8rem; margin-left:-.7rem; padding:.35rem .7rem; border-radius:999px;
+  background:var(--bg); font-size:.9rem; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.hud__bar { width:110px; height:3px; border-radius:3px; background:var(--hair); overflow:hidden; }
+.hud__bar span { display:block; height:100%; background:var(--tone,var(--lagon)); transform-origin:left; transform:scaleX(var(--p,0)); }
+
+.relay { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:1rem; color:var(--ink-2); opacity:0; pointer-events:none; transition:opacity .6s var(--ease); }
+.relay.is-on { opacity:1; pointer-events:auto; }
+
+@media (max-width:899px) {
+  .header__nav { display:none; }
+  .page { height:auto; min-height:calc(100svh - 4rem); overflow:visible; padding-bottom:4.5rem; }
+  .site-map { position:relative; height:46svh; min-height:300px; }
+  .error-card { position:relative; left:auto; bottom:auto; width:auto; margin:1rem 1.25rem 0; }
+  .error-card__actions { flex-direction:column; } .error-card__actions .btn { width:100%; }
+  .site-map__stop a { font-size:.95rem; }
+  .hud { bottom:.9rem; } .hud__bar { width:60px; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before { transition:none !important; } }
+
+/* Barre de la maquette : n'existe pas dans le site */
+.proto { position:fixed; z-index:50; right:1rem; bottom:1rem; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.4rem; max-width:min(560px,calc(100% - 2rem)); padding:.5rem; background:var(--card); border:1px solid var(--hair); border-radius:14px; font-size:.8rem; }
+.proto button { font:inherit; color:var(--ink-2); background:none; border:1px solid var(--hair); border-radius:99px; padding:.3rem .8rem; cursor:pointer; min-height:32px; }
+.proto button[aria-pressed="true"] { color:var(--bg); background:var(--ink); border-color:var(--ink); }
+@media (max-width:899px) { .proto { position:static; margin:1rem 1.25rem 5rem; max-width:none; justify-content:flex-start; } }
+</style>
+</head>
+<body>
+<header class="header">
+  <a class="header__logo" href="#">Maël Llado</a>
+  <nav class="header__nav" aria-label="Sections"><a href="#">À propos</a><a href="#">Parcours</a><a href="#">Projets</a><a href="#">Contact</a></nav>
+</header>
+
+<main class="page" id="page" aria-labelledby="error-title">
+  <div class="site-map" id="map">
+    <svg class="site-map__trace" id="trace" aria-hidden="true"></svg>
+    <nav aria-label="Chapitres du site"><ul class="site-map__stops" id="stops"></ul></nav>
+  </div>
+
+  <article class="error-card lift tone-lagon" id="card">
+    <h1 class="error-card__title" id="error-title"></h1>
+    <p class="error-card__message" id="message"></p>
+    <div class="error-card__actions">
+      <button class="btn btn--full" type="button" id="retry">Réessayer</button>
+      <a class="btn" href="#" id="home">Revenir à l'accueil</a>
+    </div>
+    <details class="error-card__detail"><summary>Détails techniques</summary><code id="detail"></code></details>
+  </article>
+
+  <div class="relay" id="relay"><p>Ici, le site prend le relais : la caméra est entrée dans l'accueil (<code>accueil-motion.html</code>).</p></div>
+</main>
+
+<div class="hud" id="hud" role="status" aria-live="polite"><span class="hud__label" id="hud-label">Chargement</span><span class="hud__bar" aria-hidden="true"><span id="hud-bar"></span></span></div>
+
+<div class="proto" role="group" aria-label="Contrôles de la maquette (hors site)">
+  <button type="button" data-s="loader" aria-pressed="false">Chargement</button>
+  <button type="button" data-s="404" aria-pressed="true">404</button>
+  <button type="button" data-s="api" aria-pressed="false">Contenu manquant</button>
+  <button type="button" data-s="500" aria-pressed="false">Erreur 500</button>
+  <button type="button" data-s="offline" aria-pressed="false">Hors ligne</button>
+  <button type="button" id="fond" aria-pressed="false">Fond clair</button>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg", $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const REDUCED = params.has("reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mobile = () => matchMedia("(max-width: 899px)").matches;
+
+// Les cinq arrêts de la carte (position desktop d / mobile m, en part du cadre) — mêmes chapitres et couleurs que le site
+const STOPS = [
+  { label: "Accueil",  tone: "lagon",     d: [.07, .16], m: [.14, .12] },
+  { label: "À propos", tone: "lagon",     d: [.29, .09], m: [.74, .24] },
+  { label: "Parcours", tone: "menthe",    d: [.50, .30], m: [.18, .46] },
+  { label: "Projets",  tone: "mandarine", d: [.71, .11], m: [.72, .66] },
+  { label: "Contact",  tone: "soleil",    d: [.88, .40], m: [.30, .88] }
+];
+// Quatre brins comme la ligne de la maquette : lagon 3 px, mandarine et menthe 2 px, soleil 1,5 px
+const STRANDS = [
+  { c: "var(--lagon)", w: 3, amp: 0, lam: 1, ph: 0, fray: 0 },
+  { c: "var(--mandarine)", w: 2, amp: 30, lam: 300, ph: 0, fray: 22 },
+  { c: "var(--menthe)", w: 2, amp: 38, lam: 380, ph: 1.7, fray: -26 },
+  { c: "var(--soleil)", w: 1.5, amp: 22, lam: 220, ph: 3.1, fray: 34 }
+];
+// end = part du tracé atteinte ; branch = détour vers le panneau (404) ; frayed = brins effilochés à la coupure
+const STATES = {
+  "404": { tone: "lagon", end: 1, branch: true, frayed: false, hud: "Hors carte · 404", retry: false,
+    title: "Cette adresse n'est pas sur la carte.", msg: "La page a peut-être changé de nom, ou n'a jamais existé. Les chapitres du site sont tous sur la carte : choisissez-en un.", detail: "GET /ancienne-page → 404" },
+  "api": { end: .6, branch: false, frayed: true, hud: "Tracé interrompu", retry: true,
+    title: "Une partie de la carte manque.", msg: "Le serveur répond, mais certains contenus ne sont pas arrivés. Une mise à jour est peut-être en cours : réessayez dans quelques minutes.", detail: "GET /api/projects → 404 (ApiRequestError)" },
+  "500": { end: .32, branch: false, frayed: true, hud: "Tracé interrompu · 500", retry: true,
+    title: "La carte n'a pas pu se charger.", msg: "Une erreur est survenue de mon côté, pas du vôtre. Réessayez dans un instant.", detail: "GET /api/profile → 500" },
+  "offline": { end: 0, branch: false, frayed: false, hud: "Hors ligne", retry: true,
+    title: "Vous êtes hors ligne.", msg: "La page est là, mais elle n'arrive pas à joindre le serveur. Vérifiez votre connexion, puis réessayez.", detail: "fetch → TypeError : Failed to fetch" }
+};
+
+let geo = null, current = "404", run = 0;
+const clamp01 = (t) => Math.max(0, Math.min(1, t)), smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
+const easeInOut = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+// Courbe lissée (Catmull-Rom → Bézier) qui passe par les arrêts
+function curveThrough(P) {
+  let d = `M${P[0]}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1} ${c2} ${p2}`;
+  }
+  return d;
+}
+// Mesure le cadre, place les arrêts, échantillonne le tracé principal
+function measure() {
+  const box = $("map").getBoundingClientRect(), key = mobile() ? "m" : "d";
+  const pts = STOPS.map((s) => [s[key][0] * box.width, s[key][1] * box.height]);
+  const probe = document.createElementNS(NS, "path"); probe.setAttribute("d", curveThrough(pts));
+  $("trace").setAttribute("viewBox", `0 0 ${box.width} ${box.height}`); $("trace").replaceChildren(probe);
+  const L = probe.getTotalLength(), N = 320;
+  const samples = Array.from({ length: N + 1 }, (_, k) => { const s = (k / N) * L, p = probe.getPointAtLength(s); return { s, x: p.x, y: p.y }; });
+  samples.forEach((p, k) => { const a = samples[Math.max(0, k - 1)], b = samples[Math.min(N, k + 1)], dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1; p.nx = -dy / n; p.ny = dx / n; });
+  const fracs = pts.map(([x, y]) => samples.reduce((best, p) => (Math.hypot(p.x - x, p.y - y) < Math.hypot(best.x - x, best.y - y) ? p : best)).s / L);
+  probe.remove();
+  geo = { box, pts, L, samples, fracs, d: curveThrough(pts) };
+  $("stops").innerHTML = STOPS.map((s, i) => `<li class="site-map__stop site-map__stop--${s.tone}" style="--x:${pts[i][0]};--y:${pts[i][1]}"><a href="#"><span>${s.label}</span><b class="sr" id="st${i}"></b></a></li>`).join("");
+  $("map").style.setProperty("--ox", `${pts[0][0]}px`); $("map").style.setProperty("--oy", `${pts[0][1]}px`);
+}
+// Un brin : décalé du tracé principal en ondulant, resserré aux deux bouts, ou effiloché s'il est coupé
+function strandPath(st, endFrac, frayed) {
+  const endL = endFrac * geo.L, k = Math.min(1, geo.box.width / 1200);
+  return "M" + geo.samples.filter((p) => p.s <= endL + .01).map((p) => {
+    const inT = Math.min(1, p.s / 140), tail = smooth((p.s - (endL - 170)) / 170);
+    const outT = frayed ? 1 + 1.2 * tail : clamp01((geo.L - p.s) / 220);
+    const off = st.amp * k * inT * outT * Math.sin((2 * Math.PI * p.s) / st.lam + st.ph) + (frayed ? st.fray * k * tail : 0);
+    return `${(p.x + p.nx * off).toFixed(1)},${(p.y + p.ny * off).toFixed(1)}`;
+  }).join(" L");
+}
+function svgEl(tag, attrs) { const el = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); $("trace").appendChild(el); return el; }
+// Construit les brins d'un état ; renvoie les éléments à animer
+function buildTrace(endFrac, frayed) {
+  $("trace").replaceChildren();
+  svgEl("path", { class: "site-map__ghost", d: geo.d });
+  if (endFrac <= 0) return { strands: [], frays: [], head: null };
+  const strands = STRANDS.map((st) => svgEl("path", { class: "site-map__strand", d: strandPath(st, endFrac, frayed), stroke: st.c, "stroke-width": st.w, pathLength: 1, "stroke-dashoffset": 1 }));
+  const frays = frayed ? strands.map((el, i) => { const p = el.getPointAtLength(el.getTotalLength()); return svgEl("circle", { class: "site-map__fray", cx: p.x, cy: p.y, r: 2.6, fill: STRANDS[i].c }); }) : [];
+  const head = svgEl("circle", { class: "site-map__head", r: 5, fill: "var(--lagon)" });
+  return { strands, frays, head };
+}
+// Avance le tracé jusqu'à p (0 → 1 de la partie atteinte) ; les arrêts s'allument quand la ligne les touche
+function drawTo(t, p, endFrac) {
+  t.strands.forEach((el) => el.setAttribute("stroke-dashoffset", 1 - p));
+  document.querySelectorAll(".site-map__stop").forEach((li, i) => li.classList.toggle("is-on", p * endFrac >= geo.fracs[i] - .002));
+  if (t.head && t.strands[0]) { const m = t.strands[0], pt = m.getPointAtLength(m.getTotalLength() * p); t.head.setAttribute("cx", pt.x); t.head.setAttribute("cy", pt.y); }
+}
+function tween(ms, ease, frame) {
+  const id = run;
+  if (REDUCED) { frame(1); return Promise.resolve(id === run); }
+  return new Promise((done) => { const t0 = performance.now();
+    (function tick(now) { if (id !== run) return done(false); const k = Math.min(1, (now - t0) / ms); frame(ease(k)); k < 1 ? requestAnimationFrame(tick) : done(true); })(t0); });
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, REDUCED ? 0 : ms));
+function setHud(label, p, tone) { $("hud-label").textContent = label; $("hud-bar").style.setProperty("--p", p); $("hud").style.setProperty("--tone", `var(--${tone})`); }
+function setStopStatus(endFrac) { STOPS.forEach((_, i) => { $("st" + i).textContent = geo.fracs[i] <= endFrac + .002 ? "" : " (pas chargé)"; }); }
+// Ton du panneau = couleur du dernier chapitre atteint
+function toneFor(endFrac) { let tone = "none"; geo.fracs.forEach((f, i) => { if (f <= endFrac + .002) tone = STOPS[i].tone; }); return endFrac <= 0 ? "none" : tone; }
+
+// Page d'erreur : la ligne se trace jusqu'où elle est arrivée, puis le panneau se découvre
+async function showError(key) {
+  run++; current = key; const s = STATES[key], card = $("card");
+  $("map").classList.remove("is-plunge"); $("relay").classList.remove("is-on"); card.classList.remove("is-on");
+  $("error-title").textContent = s.title; $("message").textContent = s.msg; $("detail").textContent = s.detail; $("retry").hidden = !s.retry;
+  measure(); setStopStatus(s.end);
+  const tone = s.tone || toneFor(s.end); card.className = `error-card lift tone-${tone}`;
+  const t = buildTrace(s.end, s.frayed);
+  setHud(s.hud, 0, tone);
+  if (!(await tween(1500 * Math.max(.35, s.end), easeInOut, (p) => { drawTo(t, p, s.end); setHud(s.hud, p * s.end, tone); }))) return;
+  t.frays.forEach((c) => c.classList.add("is-on"));
+  if (s.branch && !mobile()) await drawBranch();   // mobile : le panneau est juste sous la carte, pas de détour
+  card.classList.add("is-on");
+}
+// 404 : un détour quitte la ligne entre Parcours et Projets et descend jusqu'au panneau
+async function drawBranch() {
+  const from = geo.samples[Math.round(geo.samples.length * .56)], r = $("card").getBoundingClientRect(), b = geo.box;
+  const top = r.top - b.top - 28;   // le panneau est encore décalé de 28 px (avant son apparition)
+  const to = mobile() ? [r.left - b.left + r.width * .5, top] : [r.right - b.left - 48, top];
+  const path = svgEl("path", { class: "site-map__branch", pathLength: 1, "stroke-dashoffset": 1,
+    d: `M${from.x},${from.y} C${from.x},${(from.y + to[1]) / 2} ${to[0] + 60},${to[1] - 80} ${to[0]},${to[1]}` });
+  await tween(600, easeOut, (p) => path.setAttribute("stroke-dashoffset", 1 - p));
+  svgEl("circle", { cx: to[0], cy: to[1], r: 5, fill: "var(--bg)", stroke: "var(--ink-2)", "stroke-width": 1.5 });
+}
+// Mini-chargement : la ligne entière se trace au rythme des données, puis la caméra plonge vers l'accueil
+async function runLoader(onDone) {
+  run++; $("card").classList.remove("is-on"); $("relay").classList.remove("is-on"); $("map").classList.remove("is-plunge");
+  measure(); setStopStatus(1);
+  const t = buildTrace(1, false); t.head.classList.add("is-on");
+  const ok = await tween(2200, easeOut, (p) => { drawTo(t, p, 1); setHud(`Chargement · ${String(Math.round(p * 100)).padStart(3, "0")}`, p, "lagon"); });
+  if (!ok) return;
+  t.head.classList.remove("is-on");
+  if (onDone) return onDone();
+  await wait(250); $("map").classList.add("is-plunge"); setHud("Accueil", 0, "lagon");
+  await wait(900); $("relay").classList.add("is-on");
+}
+
+const btns = [...document.querySelectorAll("[data-s]")];
+function select(key) { btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === key))); key === "loader" ? runLoader() : showError(key); }
+btns.forEach((b) => b.addEventListener("click", () => select(b.dataset.s)));
+// Réessayer : la ligne repart de zéro ; dans la maquette, l'appel échoue à nouveau
+$("retry").addEventListener("click", () => runLoader(() => showError(current)));
+$("fond").addEventListener("click", (e) => { const on = !document.documentElement.dataset.fond; document.documentElement.dataset.fond = on ? "clair" : ""; e.target.setAttribute("aria-pressed", String(on)); e.target.textContent = on ? "Fond ardoise" : "Fond clair"; });
+let resizeTimer; addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => select(btns.find((b) => b.getAttribute("aria-pressed") === "true").dataset.s), 200); });
+if (params.get("fond") === "clair") $("fond").click();
+document.fonts.ready.then(() => select(params.get("etat") || "404"));
+</script>
+</body>
+</html>

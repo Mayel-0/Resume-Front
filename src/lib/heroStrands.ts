@@ -5,8 +5,19 @@ export const STRAND_COLORS = ["--lagon", "--menthe", "--mandarine", "--soleil"] 
 export const STRAND_WIDTHS = [3, 2, 2, 1.5] as const;
 const MOBILE_MAX_WIDTH = 899;
 const CLEARANCE_ABOVE_INTRO = 24;
+/** Les fils de sortie se rejoignent à 14 px du bord droit, 16 px sous la liste : départ de la ligne de la carte */
+const JOIN_INSET_X = 14;
+const JOIN_BELOW_STACK = 16;
+const DOT_INSET = 5;
 
-interface Box { top: number; bottom: number; left: number; height: number; width: number }
+interface Box { top: number; bottom: number; left: number; right: number; height: number; width: number }
+
+export interface HeroStrands {
+  /** Un fil par couche : de la gauche jusqu'à la pastille de gauche */
+  ins: SVGPathElement[];
+  /** Bureau seulement : de la pastille de droite jusqu'au départ de la ligne de la carte */
+  outs: SVGPathElement[];
+}
 
 /** Position d'un élément dans le repère du hero, même quand la caméra met le hero à l'échelle */
 function measure(el: Element, origin: DOMRect, scale: number): Box {
@@ -15,6 +26,7 @@ function measure(el: Element, origin: DOMRect, scale: number): Box {
     top: (r.top - origin.top) / scale,
     bottom: (r.bottom - origin.top) / scale,
     left: (r.left - origin.left) / scale,
+    right: (r.right - origin.left) / scale,
     height: r.height / scale,
     width: r.width / scale,
   };
@@ -29,7 +41,7 @@ function pathFor(i: number, width: number, name: Box, introTop: number, end: { x
     // Mobile : les fils traversent le nom, passent derrière le portrait et sortent à droite
     const top = name.bottom + 14 + i * 12;
     const mid = top + 70 + i * 10;
-    return `M -20 ${top} C ${width * 0.3} ${y0 - amp}, ${width * 0.6} ${mid + amp}, ${width + 20} ${mid}`;
+    return `M -20 ${top} C ${width * 0.3} ${top - amp}, ${width * 0.6} ${mid + amp}, ${width + 20} ${mid}`;
   }
   const x = (fraction: number) => width * fraction;
   return `M -20 ${y0}`
@@ -38,27 +50,54 @@ function pathFor(i: number, width: number, name: Box, introTop: number, end: { x
     + ` S ${end.x - 70} ${end.y}, ${end.x} ${end.y}`;
 }
 
-/** Dessine (ou remet à jour) les fils du hero dans le SVG, un par ligne de la liste, et renvoie les chemins. */
-export function tracePaths(hero: HTMLElement, svg: SVGSVGElement, rows: HTMLElement[]): SVGPathElement[] {
+/** Fil de sortie : repart de la pastille de droite et rejoint les trois autres au bord droit du hero. */
+function outFor(i: number, from: { x: number; y: number }, join: { x: number; y: number }): string {
+  return `M ${from.x} ${from.y} C ${from.x + 34 + i * 6} ${from.y}, ${join.x - 16 + i * 2} ${join.y - 80 + i * 16}, ${join.x} ${join.y}`;
+}
+
+/** Crée ou réutilise un chemin : un tracé en cours d'animation ne doit pas être détruit. */
+function pathAt(svg: SVGSVGElement, existing: SVGPathElement | undefined, i: number, d: string): SVGPathElement {
+  const color = STRAND_COLORS[i % STRAND_COLORS.length];
+  const path = existing ?? document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", d);
+  path.setAttribute("stroke", `var(${color})`);
+  if (!path.isConnected) {
+    path.setAttribute("stroke-width", String(STRAND_WIDTHS[i % STRAND_WIDTHS.length]));
+    svg.append(path);
+  }
+  return path;
+}
+
+/** Dessine (ou remet à jour) les fils du hero dans le SVG, un par ligne de la liste. */
+export function tracePaths(hero: HTMLElement, svg: SVGSVGElement, rows: HTMLElement[]): HeroStrands {
   const origin = hero.getBoundingClientRect();
   const scale = origin.width / hero.offsetWidth || 1;
   const width = hero.offsetWidth;
   const name = measure(hero.querySelector(".hero__last") ?? hero, origin, scale);
   const intro = hero.querySelector(".hero__intro");
   const introTop = intro ? measure(intro, origin, scale).top : hero.offsetHeight;
+  const stack = hero.querySelector(".stack");
+  const desktop = width > MOBILE_MAX_WIDTH && stack !== null;
 
   svg.setAttribute("viewBox", `0 0 ${width} ${hero.offsetHeight}`);
-  const existing = Array.from(svg.querySelectorAll("path"));
-  return rows.slice(0, STRAND_COLORS.length).map((row, i) => {
-    const r = measure(row, origin, scale);
-    // On réutilise les chemins existants : un tracé en cours d'animation ne doit pas être détruit
-    const path = existing[i] ?? document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", pathFor(i, width, name, introTop, { x: r.left + 5, y: r.top + r.height / 2 }));
-    path.setAttribute("stroke", `var(${STRAND_COLORS[i]})`);
-    if (!existing[i]) {
-      path.setAttribute("stroke-width", String(STRAND_WIDTHS[i]));
-      svg.append(path);
-    }
+  const existingIns = Array.from(svg.querySelectorAll<SVGPathElement>("path.is-in"));
+  const existingOuts = Array.from(svg.querySelectorAll<SVGPathElement>("path.is-out"));
+  const used = rows.slice(0, STRAND_COLORS.length).map((row) => measure(row, origin, scale));
+
+  const ins = used.map((r, i) => {
+    const path = pathAt(svg, existingIns[i], i, pathFor(i, width, name, introTop, { x: r.left + DOT_INSET, y: r.top + r.height / 2 }));
+    path.classList.add("is-in");
     return path;
   });
+  const join = stack ? { x: width - JOIN_INSET_X, y: measure(stack, origin, scale).bottom + JOIN_BELOW_STACK } : null;
+  const outs = desktop && join
+    ? used.map((r, i) => {
+        const path = pathAt(svg, existingOuts[i], i, outFor(i, { x: r.right - DOT_INSET, y: r.top + r.height / 2 }, join));
+        path.classList.add("is-out");
+        return path;
+      })
+    : [];
+  // Moins de couches, ou passage bureau → mobile : les chemins en trop disparaissent
+  [...existingIns.slice(ins.length), ...existingOuts.slice(outs.length)].forEach((path) => path.remove());
+  return { ins, outs };
 }

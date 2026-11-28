@@ -16,8 +16,6 @@ $hero-mobile: 899px;
   grid-template-rows: auto 1fr auto;
   column-gap: 24px;
   padding: 5.5rem var(--pad) 2.5rem;
-  font-size: 1.0625rem;
-  line-height: 1.55;
 
   &__where {
     grid-column: 1 / 7;
@@ -127,7 +125,7 @@ $hero-mobile: 899px;
     gap: 0.7rem;
     margin-top: 1.6rem;
 
-    .btn { min-height: 48px; padding: 0 1.4rem; border-color: var(--text); font-weight: 600; white-space: nowrap; }
+    .btn { min-height: 48px; padding: 0 1.4rem; border: 1.5px solid var(--text); font-size: 1rem; font-weight: 600; white-space: nowrap; }
     .btn:hover { background: var(--text); color: var(--bg); transform: none; }
     .btn--full { background: var(--text); color: var(--bg); }
     .btn--full:hover { background: transparent; color: var(--text); }
@@ -152,7 +150,7 @@ $hero-mobile: 899px;
     grid-template-columns: 7.6rem 1fr;
     gap: 0.8rem;
     align-items: baseline;
-    padding: 0.7rem 0 0.7rem 1.5rem;
+    padding: 0.7rem 1.5rem;
     border-top: 1px solid var(--border);
 
     &:last-child { border-bottom: 1px solid var(--border); }
@@ -179,7 +177,9 @@ $hero-mobile: 899px;
       border-radius: 50%;
       background: var(--c);
     }
-    &:hover .stack__tools { color: var(--text); }
+    &:hover .stack__tools,
+    &:focus .stack__tools { color: var(--text); }
+    &:focus-visible { outline: 2px solid var(--lagon); outline-offset: 3px; }
     &--menthe { --c: var(--menthe); }
     &--mandarine { --c: var(--mandarine); }
     &--soleil { --c: var(--soleil); }

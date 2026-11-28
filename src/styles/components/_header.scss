@@ -1,7 +1,7 @@
 @use '../abstracts/variables' as *;
 
 // En-tête de la maquette : logo en texte à gauche, liens à droite, aucun fond au repos
-$header-pad-x: clamp(1.25rem, 4vw, 3.5rem);
+$header-pad-x: clamp(1.25rem, 5vw, 4rem);
 
 .header {
   position: fixed;
@@ -85,6 +85,16 @@ $header-pad-x: clamp(1.25rem, 4vw, 3.5rem);
   }
 }
 
+// Bouton « M'écrire » : remplace les liens sur mobile, sur la carte seulement
+.header__cta { display: none; }
+
+// Accueil en carte : toujours affiché, fondu vers le bas au lieu d'un fond plein (maquette)
+.header--world,
+.header--world.header--scrolled {
+  background: linear-gradient(var(--bg) 55%, transparent);
+  border-bottom-color: transparent;
+}
+
 .header--scrolled {
   background: var(--bg);
   border-bottom-color: var(--border);
@@ -117,5 +127,27 @@ $header-pad-x: clamp(1.25rem, 4vw, 3.5rem);
     }
 
     &__menu { display: inline-flex; }
+  }
+}
+
+// Carte, jusqu'à 899 px comme la maquette : liens masqués, bouton « M'écrire » à la place
+@media (max-width: 899px) {
+  .header--world {
+    height: auto;
+    padding-block: 1rem;
+
+    .header__nav { display: none; }
+
+    .header__cta {
+      display: inline-flex;
+      min-height: 40px;
+      padding: 0 1.1rem;
+      border: 1.5px solid var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+
+      &:hover { background: var(--text); color: var(--bg); border-color: var(--text); transform: none; }
+    }
   }
 }

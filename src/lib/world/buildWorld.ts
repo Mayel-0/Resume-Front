@@ -18,6 +18,8 @@ const CARD_TRAVEL_S = 2;
 const FACING_MIN = 0.12;
 const FACING_FULL = 0.45;
 const PERSPECTIVE = 1600;
+/** En dessous de cet angle, la fiche est de face : transformation 2D pour que le navigateur la redessine nette */
+const FLAT_ANGLE = 0.01;
 /** Contact : écart sous l'hélice (en hauteurs d'écran) et marge de la boucle autour du bouton */
 const CONTACT_GAP_DESKTOP = 0.62;
 const CONTACT_GAP_MOBILE = 0.3;
@@ -29,6 +31,8 @@ const OVERVIEW_W = 0.9;
 const OVERVIEW_H = 0.86;
 /** Nombre de points qui servent à encadrer l'hélice dans la vue d'ensemble */
 const HELIX_FRAME_POINTS = 80;
+/** La ligne de la carte part 16 px sous la liste du hero (même point que les fils de sortie) */
+const FOOT_BELOW_STACK = 16;
 
 interface Geo {
   el: HTMLElement;
@@ -132,7 +136,8 @@ function place(panels: HTMLElement[], geo: Map<HTMLElement, Geo>, W: number, H: 
   const title = must(geo.get(must(byKind(panels, "title")[0])));
   steps.forEach((el, i) => {
     const g = geo.get(el) as Geo;
-    g.x = title.x - title.w / 2 + g.w / 2 + 0.05 * W + i * 0.26 * W;
+    // Maquette : titre centré à 0,42 écran, étapes centrées à 0,27 puis tous les 0,26 écran
+    g.x = title.x - 0.15 * W + i * 0.26 * W;
     g.y = title.y + 0.4 * H + (i % 2) * 0.22 * H;
   });
 }
@@ -150,7 +155,10 @@ function routeFor(panels: HTMLElement[], geo: Map<HTMLElement, Geo>, W: number, 
   const title = g(must(byKind(panels, "title")[0]));
   const steps = byKind(panels, "step").map(g);
   const dot = (s: Geo): Point => [s.x - s.w / 2 + STEP_DOT_X, s.y - s.h / 2];
-  const foot: Point = [hero.x + hero.w / 2 - 14, hero.y + hero.h / 2 - H * 0.14];
+  // Pied de la liste du hero : là où se rejoignent les fils de sortie (bureau), sous la liste (mobile)
+  const stack = hero.el.querySelector<HTMLElement>(".stack");
+  const footY = stack ? hero.y - hero.h / 2 + stack.offsetTop + stack.offsetHeight + FOOT_BELOW_STACK : hero.y + hero.h / 2 - H * 0.14;
+  const foot: Point = mobile && stack ? [hero.x - hero.w / 2 + stack.offsetLeft + 5, footY] : [hero.x + hero.w / 2 - 14, footY];
   const points: Point[] = [foot];
   const key = { hero: 1, aboutIn: 0, aboutOut: 0, step1: 0, stepN: 0 };
 
@@ -162,21 +170,14 @@ function routeFor(panels: HTMLElement[], geo: Map<HTMLElement, Geo>, W: number, 
     key.aboutOut = points.length - 1;
     points.push([W * 0.1, title.y]);
   } else {
-    const hw = about.w / 2 + 70;
-    const hh = about.h / 2 + 70;
-    points.push([foot[0] + W * 0.012, foot[1] + H * 0.05]);
+    // Mêmes points que la maquette (accueil-motion.html), exprimés en écrans autour de À propos puis du titre
+    const near = (c: Geo, u: number, v: number): Point => [c.x + u * W, c.y + v * H];
+    points.push([foot[0] + W * 0.012, foot[1] + H * 0.05], near(about, -0.47, -0.53), near(about, -0.42, -0.33));
     key.aboutIn = points.length;
-    points.push(
-      [about.x - hw - W * 0.08, about.y - hh * 0.6],
-      [about.x - hw * 0.5, about.y - hh - 40],
-      [about.x + hw * 0.4, about.y - hh - 60],
-      [about.x + hw + 60, about.y - hh * 0.3],
-      [about.x + hw + 40, about.y + hh * 0.6],
-      [about.x + hw * 0.2, about.y + hh + 70],
-      [about.x - hw * 0.7, about.y + hh + 40],
-    );
+    points.push(near(about, 0, -0.45), near(about, 0.48, -0.25), near(about, 0.5, 0.23), near(about, 0.1, 0.45), near(about, -0.45, 0.47));
     key.aboutOut = points.length - 1;
-    points.push([title.x - title.w / 2 - 60, title.y + title.h]);
+    // La ligne passe au-dessus du titre puis redescend à sa gauche : elle ne croise jamais son fond
+    points.push(near(title, 0.3, -0.19), near(title, -0.34, -0.09), near(title, -0.36, 0.19));
   }
   key.step1 = points.length;
   steps.forEach((s) => points.push(dot(s)));
@@ -184,7 +185,7 @@ function routeFor(panels: HTMLElement[], geo: Map<HTMLElement, Geo>, W: number, 
   const last = steps[steps.length - 1] ?? title;
   if (!helix) points.push([last.x + W * 0.12, last.y + H * 0.35]);
   else if (mobile) points.push(helix.entry);
-  else points.push([last.x + W * 0.12, last.y + H * 0.35], [helix.cx + W * 0.03, helix.yTop - H * 0.2], helix.entry);
+  else points.push([last.x + W * 0.25, last.y - H * 0.17], [last.x + W * 0.37, last.y + H * 0.19], [last.x + W, last.y + H * 0.19], [helix.cx + W * 0.03, helix.yTop - H * 0.2], helix.entry);
   return { points, key };
 }
 
@@ -202,7 +203,7 @@ interface Ending {
 /** Pose le panneau Contact sous l'hélice (ou sous la dernière étape) et trace la ligne qui se referme autour du bouton. */
 function placeContact(g: Geo, el: HTMLElement, from: HelixLayout | Point, W: number, H: number, mobile: boolean): Ending | null {
   const button = el.querySelector<HTMLElement>("[data-cta]");
-  // Pas d'adresse e-mail dans les liens : pas de bouton, donc pas de fin de parcours
+  // Le bouton est toujours rendu (e-mail, sinon CV) : sans lui, pas de fin de parcours
   if (!button) return null;
   const exit: Point = Array.isArray(from) ? from : [from.cx, from.yBottom];
   g.x = mobile ? W / 2 : W;
@@ -311,7 +312,9 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     let best = -2;
     cards.forEach((g) => {
       const q = h.project(g.anchor, hx.phi);
-      const angle = Math.PI / 2 - (g.theta - hx.phi);
+      // Ramené entre -π et π : rotateY(-10π) reste un calque 3D, donc flou, alors que la fiche est de face
+      const raw = Math.PI / 2 - (g.theta - hx.phi);
+      const angle = raw - 2 * Math.PI * Math.round(raw / (2 * Math.PI));
       const facing = Math.cos(angle);
       if (facing > best) {
         best = facing;
@@ -324,7 +327,8 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
       const hh = (g.h * scale) / 2;
       const offscreen = sx + hw < -200 || sx - hw > W + 200 || sy + hh < -200 || sy - hh > H + 200;
       g.el.style.visibility = facing < FACING_MIN || offscreen ? "hidden" : "visible";
-      g.el.style.transform = `translate3d(${(sx - g.w / 2).toFixed(1)}px, ${(sy - g.h / 2).toFixed(1)}px, 0) scale(${scale.toFixed(4)}) perspective(${PERSPECTIVE}px) rotateY(${angle.toFixed(4)}rad)`;
+      const move = `translate(${Math.round(sx - g.w / 2)}px, ${Math.round(sy - g.h / 2)}px) scale(${scale.toFixed(4)})`;
+      g.el.style.transform = Math.abs(angle) < FLAT_ANGLE ? move : `${move} perspective(${PERSPECTIVE}px) rotateY(${angle.toFixed(4)}rad)`;
       g.el.style.zIndex = q.z >= 0 ? "3" : "1";
       g.el.style.opacity = clamp01((facing - FACING_MIN) / FACING_FULL).toFixed(3);
       g.el.style.setProperty("--focus", clamp01((facing - 0.84) / 0.14).toFixed(3));
@@ -446,7 +450,7 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     return stopId.startsWith("projets") ? must(projectsTitle) : must({ accueil: heroEl, "a-propos": aboutEl, parcours: titleEl }[stopId]);
   };
   const overviewLabel = stage.dataset.overview ?? "";
-  tl.eventCallback("onUpdate", () => {
+  const update = () => {
     render();
     const now = tl.time();
     const current = marks.reduce((cur, m) => (now >= m.at - MOVE / 2 ? m : cur), must(marks[0]));
@@ -458,11 +462,13 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     hudBar.parentElement?.style.setProperty("--tone", `var(--${panel.dataset.tone ?? "lagon"})`);
     hudBar.style.transform = `scaleX(${now / t})`;
     stage.dataset.stop = panel.dataset.anchor ?? "";
-  });
+  };
+  tl.eventCallback("onUpdate", update);
 
   wrapper.style.height = `${t * H * (mobile ? MOBILE_SCROLL_RATIO : 1) + H}px`;
   const st = ScrollTrigger.create({ trigger: wrapper, start: "top top", end: "bottom bottom", scrub: 0.8, animation: tl });
-  render();
+  // Premier écran : le HUD affiche déjà « Accueil »
+  update();
 
   const scrollOfLabel = (label: string) => st.start + ((tl.labels[label] ?? 0) / tl.duration()) * (st.end - st.start);
 

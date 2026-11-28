@@ -1,4 +1,3 @@
-import { MoveRight } from "lucide-react";
 import { assetUrl } from "../lib/api";
 import WorldPanel from "./worldPanel";
 import TransitionLink from "./transitionLink";
@@ -37,16 +36,16 @@ function ProjectsHelix({ projects = [], projectsTags = [] }: ProjectsHelixProps)
                 <div className="fiche__more">
                   {project.intro && <p className="fiche__intro">{project.intro}</p>}
                   {tags.length > 0 && <p className="fiche__tags">{tags.join(" · ")}</p>}
-                  <div className="fiche__links">
+                  {/* Un seul lien, comme la maquette ; sans lien externe, la fiche mène au détail */}
+                  {externalUrl ? (
+                    <a className="fiche__link" href={externalUrl} target="_blank" rel="noopener noreferrer">
+                      {project.linkLabel ?? t("cta.viewProject")}
+                    </a>
+                  ) : (
                     <TransitionLink className="fiche__link" to={`/ProjectsD#${project.slug}`}>
-                      {t("cta.details")} <MoveRight size={16} aria-hidden="true" />
+                      {t("cta.details")}
                     </TransitionLink>
-                    {externalUrl && (
-                      <a className="fiche__link" href={externalUrl} target="_blank" rel="noopener noreferrer">
-                        {project.linkLabel ?? t("cta.viewProject")}
-                      </a>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </article>

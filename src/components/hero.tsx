@@ -5,7 +5,7 @@ import { assetUrl, CV_URL, CV_FILENAME } from "../lib/api";
 import TransitionLink from "./transitionLink";
 import type { HeroLayer, Profile, Social } from "../models";
 import useSiteTexts from "../hooks/useSiteTexts";
-import { tracePaths, STRAND_COLORS, STRAND_WIDTHS } from "../lib/heroStrands";
+import { tracePaths, STRAND_COLORS, STRAND_WIDTHS, type HeroStrands } from "../lib/heroStrands";
 
 interface HeroProps {
   /** Absent tant que l'API n'a pas répondu */
@@ -19,6 +19,14 @@ const rowTone = (index: number) => (index === 0 ? "" : ` stack__row--${["menthe"
 
 const HOVER_EXTRA_WIDTH = 2;
 const DIMMED_OPACITY = 0.18;
+/** Les fils de sortie se dessinent après ceux d'entrée, plus vite */
+const OUT_START_S = 1.85;
+const OUT_DURATION_S = 0.85;
+
+/** `**texte**` dans un champ de l'admin : passage en gras (maquette : « Je cherche une alternance… ») */
+function withBold(text: string) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
+}
 
 function Hero({ profil, layers = [], socials = [] }: HeroProps) {
   const { t } = useSiteTexts();
@@ -36,13 +44,14 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
 
       const rows = Array.from(hero.querySelectorAll<HTMLElement>(".stack__row"));
       const reduced = prefersReducedMotion();
-      let paths = tracePaths(hero, svgEl, rows);
+      let strands: HeroStrands = tracePaths(hero, svgEl, rows);
       let cancelled = false;
       let tl: gsap.core.Timeline | undefined;
 
       // Survol ou focus d'une ligne : son fil s'épaissit, les autres s'effacent
       const focusRow = (index: number | null) => {
-        paths.forEach((path, i) => {
+        [...strands.ins, ...strands.outs].forEach((path, j) => {
+          const i = j % STRAND_COLORS.length;
           const on = index === i;
           gsap.to(path, {
             attr: { "stroke-width": (STRAND_WIDTHS[i] ?? 0) + (on ? HOVER_EXTRA_WIDTH : 0) },
@@ -57,9 +66,13 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
         const leave = () => focusRow(null);
         row.addEventListener("pointerenter", enter);
         row.addEventListener("pointerleave", leave);
+        row.addEventListener("focus", enter);
+        row.addEventListener("blur", leave);
         return () => {
           row.removeEventListener("pointerenter", enter);
           row.removeEventListener("pointerleave", leave);
+          row.removeEventListener("focus", enter);
+          row.removeEventListener("blur", leave);
         };
       });
 
@@ -67,7 +80,7 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
       const heroFonts = ['600 20px "Titre"', '400 20px "Text"'].map((font) => document.fonts.load(font));
       void Promise.all(heroFonts).then(() => {
         if (cancelled) return;
-        paths = tracePaths(hero, svgEl, rows);
+        strands = tracePaths(hero, svgEl, rows);
         if (reduced) return;
 
         // Un bloc absent (pas de réseaux, pas de bio…) ne doit pas faire d'animation à vide
@@ -81,12 +94,16 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
         from(q(".hero__first"), { opacity: 0, duration: 0.7 }, 0.15);
         from(q(".hero__last span"), { yPercent: 105, opacity: 0, duration: 1, ease: "expo.out", stagger: 0.06 }, 0.1);
         from(q(".hero__portrait img"), { clipPath: "inset(100% 0 0 0)", y: 40, duration: 1.3, ease: "power4.inOut" }, 0.35);
-        paths.forEach((path, i) => {
-          const at = 0.55 + i * 0.14;
+        const draw = (path: SVGPathElement, duration: number, at: number) => {
           const length = path.getTotalLength();
-          tl?.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 1.5, ease: "power2.inOut", onComplete: () => { path.style.strokeDasharray = ""; } }, at);
+          tl?.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration, ease: "power2.inOut", clearProps: "strokeDasharray,strokeDashoffset" }, at);
+        };
+        strands.ins.forEach((path, i) => {
+          const at = 0.55 + i * 0.14;
+          draw(path, 1.5, at);
           from(rows.slice(i, i + 1), { opacity: 0.2, duration: 0.4 }, at + 1.5 * 0.85);
         });
+        strands.outs.forEach((path, i) => draw(path, OUT_DURATION_S, OUT_START_S + i * 0.14));
         [".hero__statement", ".hero__bio", ".hero__actions", ".hero__links", ".stack__title"].forEach((sel, i) => {
           from(q(sel), rise, 1.5 + i * 0.08);
         });
@@ -96,7 +113,7 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
       let frame = 0;
       const observer = new ResizeObserver(() => {
         window.cancelAnimationFrame(frame);
-        frame = window.requestAnimationFrame(() => { paths = tracePaths(hero, svgEl, rows); });
+        frame = window.requestAnimationFrame(() => { strands = tracePaths(hero, svgEl, rows); });
       });
       observer.observe(hero);
       hero.querySelectorAll(".hero__last, .hero__intro, .stack").forEach((el) => observer.observe(el));
@@ -117,7 +134,7 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
 
   return (
     <section className="hero" id="hero" ref={root} aria-labelledby="hero-nom">
-      {profil?.location && <p className="hero__where">{profil.location}</p>}
+      {profil?.location && <p className="hero__where">{withBold(profil.location)}</p>}
       {socials.length > 0 && (
         <ul className="hero__links" aria-label={t("hero.linksLabel")}>
           {socials.map((social) => (
@@ -169,7 +186,7 @@ function Hero({ profil, layers = [], socials = [] }: HeroProps) {
           {stackTitle && <p className="stack__title">{stackTitle}</p>}
           <ul className="stack__list">
             {layers.slice(0, STRAND_COLORS.length).map((item, i) => (
-              <li key={item.id} className={`stack__row${rowTone(i)}`}>
+              <li key={item.id} className={`stack__row${rowTone(i)}`} tabIndex={0}>
                 <span className="stack__layer">{item.layer}</span>
                 <span className="stack__tools">{item.tools}</span>
               </li>

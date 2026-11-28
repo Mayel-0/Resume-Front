@@ -19,6 +19,11 @@
 }
 
 html {
+  // Même base que la maquette : 1rem = 17 px, interligne 1,55
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+
   // Lenis pilote le scroll quand JS est actif ; on garde le
   // smooth natif uniquement pour prefers-reduced-motion.
   // clip (et non hidden) : ne crée pas de conteneur de scroll, ce qui
@@ -62,7 +67,7 @@ h3,
 h4 {
   font-family: "Titre", "Text", sans-serif;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1;
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--text);

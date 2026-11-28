@@ -14,22 +14,27 @@ function WorldContact({ socials = [] }: { socials?: Social[] }) {
 
   const mail = socials.find((social) => social.href.startsWith(MAILTO));
   const links = socials.filter((social) => social !== mail);
+  // Sans adresse e-mail, le CV devient le bouton principal : la ligne a toujours un bouton autour duquel se refermer
 
   return (
     <WorldPanel kind="contact" label={t("contact.panelLabel")} tone="soleil" anchor="contact">
       <section className="contact-end" id="contact">
         <h2>{t("contact.title")}</h2>
         <p>{t("contact.lead")}</p>
-        {mail && (
+        {mail ? (
           <a className="btn btn--full contact-end__cta" href={mail.href} data-cta>
             {t("cta.write")}
+          </a>
+        ) : (
+          <a className="btn btn--full contact-end__cta" href={CV_URL} download={CV_FILENAME} data-cta>
+            {t("cta.downloadCv")}
           </a>
         )}
         <div className="contact-end__links">
           {links.map((social) => (
             <a key={social.id} href={social.href} target="_blank" rel="noopener noreferrer">{social.label}</a>
           ))}
-          <a href={CV_URL} download={CV_FILENAME}>{t("cta.downloadCv")}</a>
+          {mail && <a href={CV_URL} download={CV_FILENAME}>{t("cta.downloadCv")}</a>}
         </div>
       </section>
     </WorldPanel>
