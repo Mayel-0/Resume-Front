@@ -1,13 +1,11 @@
-import { MoveRight } from "lucide-react";
-import SplitType from "split-type";
 import { useRef } from "react";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, canHover } from "../lib/gsap";
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "../lib/gsap";
 import { useTransition } from "../context/transitionContext";
-import { useWorldActive } from "../context/worldContext";
 import { assetUrl, CV_URL, CV_FILENAME } from "../lib/api";
 import TransitionLink from "./transitionLink";
 import type { HeroLayer, Profile, Social } from "../models";
 import useSiteTexts from "../hooks/useSiteTexts";
+import { tracePaths, STRAND_COLORS, STRAND_WIDTHS } from "../lib/heroStrands";
 
 interface HeroProps {
   /** Absent tant que l'API n'a pas répondu */
@@ -16,369 +14,169 @@ interface HeroProps {
   socials?: Social[];
 }
 
+/** Le brin lagon porte la couche « interface » : une couleur par couche, dans l'ordre de la liste */
+const rowTone = (index: number) => (index === 0 ? "" : ` stack__row--${["menthe", "mandarine", "soleil"][index - 1] ?? ""}`);
+
+const HOVER_EXTRA_WIDTH = 2;
+const DIMMED_OPACITY = 0.18;
+
 function Hero({ profil, layers = [], socials = [] }: HeroProps) {
   const { t } = useSiteTexts();
-  const containerHero = useRef<HTMLElement>(null);
-  const firstNameHero = useRef<HTMLSpanElement>(null);
-  const HeroPortrait = useRef<HTMLDivElement>(null);
-  const lastNameHero = useRef<HTMLSpanElement>(null);
-  const locationRef = useRef<HTMLSpanElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
   const { revealed } = useTransition();
-  const world = useWorldActive();
+  const lastName = profil?.lastName ?? "";
+  const ready = Boolean(profil?.firstName && lastName);
 
   useGSAP(
     () => {
-      const root = containerHero.current;
-      const firstName = firstNameHero.current;
-      const lastName = lastNameHero.current;
-      const location = locationRef.current;
-      const portrait = HeroPortrait.current;
-      if (!root || !firstName || !lastName || !location || !portrait) return;
-      // On attend les données ET la levée du rideau
-      if (!revealed || !profil?.firstName || !profil.lastName) return;
+      const hero = root.current;
+      const svgEl = svg.current;
+      if (!hero || !svgEl || !revealed || !ready) return;
 
-      // Accessibilité : si l'utilisateur préfère moins de mouvement,
-      // on n'applique aucun état "from" → le contenu reste visible tel quel.
-      if (prefersReducedMotion()) return;
+      const rows = Array.from(hero.querySelectorAll<HTMLElement>(".stack__row"));
+      const reduced = prefersReducedMotion();
+      let paths = tracePaths(hero, svgEl, rows);
+      let cancelled = false;
+      let tl: gsap.core.Timeline | undefined;
 
-      // --- Découpe du texte -----------------------------------
-      const lastSplit = new SplitType(lastName, { types: "chars" });
-      const locationSplit = new SplitType(location, { types: "words" });
-
-      // --- Éléments ciblés ------------------------------------
-      const socialItems = root.querySelectorAll(".hero__socials li");
-      const actionBtns = root.querySelectorAll(".hero__actions .btn");
-      const role = root.querySelector(".hero__role");
-      const tagline = root.querySelector(".hero__tagline");
-      const layerRows = root.querySelectorAll(".hero__layers li");
-      // La valeur cible est mémorisée : le texte passe à 0 pendant l'animation
-      const counters = Array.from(
-        root.querySelectorAll<HTMLElement>(".hero__highlights strong")
-      ).filter((el) => {
-        el.dataset.count ??= el.textContent?.trim() ?? "";
-        return /^\d+$/.test(el.dataset.count);
-      });
-
-      // --- Timeline d'ouverture cinématique -------------------
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-      // 0. Décor : la grille et les halos s'installent
-      tl.fromTo(
-        ".hero__bg",
-        { opacity: 0, scale: 1.12 },
-        { opacity: 1, scale: 1, duration: 2.2, ease: "power2.out" },
-        0
-      );
-
-      // 1. Localisation — les mots entrent en cascade
-      tl.fromTo(
-        locationSplit.words,
-        { opacity: 0, x: -24 },
-        { opacity: 1, x: 0, duration: 0.7, stagger: 0.06 },
-        0.15
-      );
-
-      // 2. Prénom en scramble
-      tl.fromTo(
-        firstName,
-        { scrambleText: { text: "", chars: "upperCase" } },
-        {
-          duration: 1.9,
-          scrambleText: {
-            text: profil.firstName,
-            chars: "upperCase",
-            revealDelay: 0.4,
-            speed: 0.45,
-          },
-          ease: "none",
-        },
-        0.3
-      );
-
-      // 3. Nom de famille — chars qui tombent en 3D
-      tl.fromTo(
-        lastSplit.chars,
-        { opacity: 0, yPercent: 120, rotateX: -80 },
-        {
-          opacity: 1,
-          yPercent: 0,
-          rotateX: 0,
-          duration: 0.9,
-          ease: "back.out(1.6)",
-          stagger: 0.05,
-        },
-        0.75
-      );
-
-      // 4. Portrait : entrée ample, puis halo
-      tl.fromTo(
-        portrait,
-        { opacity: 0, y: 70, scale: 0.88 },
-        { opacity: 1, y: 0, scale: 1, duration: 1.4, ease: "power4.out" },
-        0.9
-      );
-      tl.fromTo(
-        ".hero__glow",
-        { opacity: 0, scale: 0.6 },
-        { opacity: 1, scale: 1, duration: 1.6, ease: "power2.out" },
-        1.1
-      );
-
-      // 5. Rôle + tagline
-      tl.fromTo(role, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.7 }, 1.25);
-      tl.fromTo(tagline, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.7 }, 1.4);
-      tl.fromTo(
-        layerRows,
-        { opacity: 0, x: -20 },
-        { opacity: 1, x: 0, duration: 0.5, stagger: 0.08 },
-        1.5
-      );
-
-      // 6. Boutons d'action
-      tl.fromTo(
-        actionBtns,
-        { opacity: 0, y: 24, scale: 0.95 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.6, stagger: 0.1, ease: "back.out(1.8)" },
-        1.55
-      );
-
-      // 7. Réseaux sociaux
-      tl.fromTo(
-        socialItems,
-        { opacity: 0, y: 22 },
-        { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: "power2.out" },
-        1.75
-      );
-
-      // 8. Highlights (stats) — le bloc apparaît, puis les textes
-      // en cascade (les cellules gardent leur fond, pas de flash)
-      const highlights = root.querySelector(".hero__highlights");
-      tl.fromTo(
-        highlights,
-        { opacity: 0, y: 44 },
-        { opacity: 1, y: 0, duration: 0.75 },
-        1.9
-      );
-      const highlightTexts = root.querySelectorAll(
-        ".hero__highlights li strong, .hero__highlights li span"
-      );
-      tl.fromTo(
-        highlightTexts,
-        { opacity: 0, y: 18 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.55,
-          stagger: 0.05,
-          ease: "power2.out",
-        },
-        2.0
-      );
-
-      // 9. Compteurs numériques (11 projets, 8 langages…)
-      counters.forEach((el) => {
-        const target = parseInt(el.dataset.count ?? "0", 10);
-        const state = { value: 0 };
-        el.textContent = "0";
-        tl.to(
-          state,
-          {
-            value: target,
-            duration: 1.2,
-            ease: "power2.out",
-            onUpdate: () => {
-              el.textContent = String(Math.round(state.value));
-            },
-          },
-          2.1
-        );
-      });
-
-      // 10. Invitation à scroller
-      tl.fromTo(".hero__scroll", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.6 }, 2.6);
-
-      // --- Flottement continu du portrait + halo ----------------
-      const float = gsap.to(portrait, {
-        y: -14,
-        duration: 2.8,
-        yoyo: true,
-        repeat: -1,
-        ease: "sine.inOut",
-        paused: true,
-      });
-      const breathe = gsap.to(".hero__glow", {
-        scale: 1.07,
-        opacity: 0.9,
-        duration: 3.2,
-        yoyo: true,
-        repeat: -1,
-        ease: "sine.inOut",
-        paused: true,
-      });
-      tl.add(() => {
-        float.play();
-        breathe.play();
-      });
-
-      // --- Sortie au scroll : le texte s'efface, le portrait
-      // descend moins vite que la page (profondeur) --------------
-      // Dans le monde, la caméra déplace le hero : pas de parallaxe au scroll
-      if (!world) {
-        gsap.to(".hero__text", {
-          yPercent: -16,
-          opacity: 0.1,
-          ease: "none",
-          scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: true },
+      // Survol ou focus d'une ligne : son fil s'épaissit, les autres s'effacent
+      const focusRow = (index: number | null) => {
+        paths.forEach((path, i) => {
+          const on = index === i;
+          gsap.to(path, {
+            attr: { "stroke-width": (STRAND_WIDTHS[i] ?? 0) + (on ? HOVER_EXTRA_WIDTH : 0) },
+            opacity: index === null || on ? 1 : DIMMED_OPACITY,
+            duration: 0.35,
+            overwrite: "auto",
+          });
         });
-        gsap.to(".hero__portrait-wrap", {
-          yPercent: 12,
-          ease: "none",
-          scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: true },
-        });
-        gsap.to(".hero__bg", {
-          yPercent: 22,
-          ease: "none",
-          scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: true },
-        });
-      }
-
-      // --- Parallaxe à la souris (portrait + halo) -------------
-      const portraitImg = root.querySelector(".hero__portrait img");
-      const glow = root.querySelector(".hero__glow");
-
-      let onPointerMove: ((e: PointerEvent) => void) | undefined;
-      if (canHover() && portraitImg) {
-        const toImgX = gsap.quickTo(portraitImg, "x", { duration: 0.8, ease: "power3.out" });
-        const toImgY = gsap.quickTo(portraitImg, "y", { duration: 0.8, ease: "power3.out" });
-        const toGlowX = glow
-          ? gsap.quickTo(glow, "xPercent", { duration: 1.2, ease: "power3.out" })
-          : null;
-        const toOrbsX = gsap.quickTo(".hero__orbs", "x", { duration: 1.6, ease: "power3.out" });
-        const toOrbsY = gsap.quickTo(".hero__orbs", "y", { duration: 1.6, ease: "power3.out" });
-
-        onPointerMove = (e: PointerEvent) => {
-          const rect = root.getBoundingClientRect();
-          const nx = (e.clientX - rect.left) / rect.width - 0.5;
-          const ny = (e.clientY - rect.top) / rect.height - 0.5;
-          toImgX(nx * 26);
-          toImgY(ny * 18);
-          toGlowX?.(nx * 6);
-          toOrbsX(nx * -60);
-          toOrbsY(ny * -40);
+      };
+      const cleanups = rows.map((row, i) => {
+        const enter = () => focusRow(i);
+        const leave = () => focusRow(null);
+        row.addEventListener("pointerenter", enter);
+        row.addEventListener("pointerleave", leave);
+        return () => {
+          row.removeEventListener("pointerenter", enter);
+          row.removeEventListener("pointerleave", leave);
         };
-        root.addEventListener("pointermove", onPointerMove);
-      }
+      });
+
+      // Les fils dépendent de la taille du nom : on charge les polices du hero avant de les tracer
+      const heroFonts = ['600 20px "Titre"', '400 20px "Text"'].map((font) => document.fonts.load(font));
+      void Promise.all(heroFonts).then(() => {
+        if (cancelled) return;
+        paths = tracePaths(hero, svgEl, rows);
+        if (reduced) return;
+
+        // Un bloc absent (pas de réseaux, pas de bio…) ne doit pas faire d'animation à vide
+        const from = (target: ArrayLike<Element>, vars: gsap.TweenVars, at: number) => {
+          if (target.length > 0) tl?.from(target, vars, at);
+        };
+        const q = (sel: string) => hero.querySelectorAll(sel);
+        const rise = { opacity: 0, y: 16, duration: 0.7, ease: "expo.out" };
+        tl = gsap.timeline();
+        from(q(".hero__where"), { ...rise, duration: 0.6 }, 0);
+        from(q(".hero__first"), { opacity: 0, duration: 0.7 }, 0.15);
+        from(q(".hero__last span"), { yPercent: 105, opacity: 0, duration: 1, ease: "expo.out", stagger: 0.06 }, 0.1);
+        from(q(".hero__portrait img"), { clipPath: "inset(100% 0 0 0)", y: 40, duration: 1.3, ease: "power4.inOut" }, 0.35);
+        paths.forEach((path, i) => {
+          const at = 0.55 + i * 0.14;
+          const length = path.getTotalLength();
+          tl?.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 1.5, ease: "power2.inOut", onComplete: () => { path.style.strokeDasharray = ""; } }, at);
+          from(rows.slice(i, i + 1), { opacity: 0.2, duration: 0.4 }, at + 1.5 * 0.85);
+        });
+        [".hero__statement", ".hero__bio", ".hero__actions", ".hero__links", ".stack__title"].forEach((sel, i) => {
+          from(q(sel), rise, 1.5 + i * 0.08);
+        });
+      });
+
+      // Le nom, la phrase ou la liste changent de taille (redimensionnement, police) : on recalcule les fils
+      let frame = 0;
+      const observer = new ResizeObserver(() => {
+        window.cancelAnimationFrame(frame);
+        frame = window.requestAnimationFrame(() => { paths = tracePaths(hero, svgEl, rows); });
+      });
+      observer.observe(hero);
+      hero.querySelectorAll(".hero__last, .hero__intro, .stack").forEach((el) => observer.observe(el));
 
       return () => {
-        if (onPointerMove) root.removeEventListener("pointermove", onPointerMove);
-        lastSplit.revert();
-        locationSplit.revert();
+        cancelled = true;
+        tl?.kill();
+        window.cancelAnimationFrame(frame);
+        observer.disconnect();
+        cleanups.forEach((cleanup) => cleanup());
       };
     },
-    {
-      scope: containerHero,
-      dependencies: [revealed, profil?.firstName, profil?.lastName, world],
-      revertOnUpdate: true,
-    }
+    { scope: root, dependencies: [revealed, ready, layers.length], revertOnUpdate: true }
   );
 
+  const stackTitle = t("hero.stackTitle");
+  const bio = profil?.tagline;
+
   return (
-    <section className="hero" id="hero" ref={containerHero}>
-      <div className="hero__bg" aria-hidden="true">
-        <div className="hero__grid" />
-        <div className="hero__orbs">
-          <span className="hero__orb hero__orb--a" />
-          <span className="hero__orb hero__orb--b" />
-        </div>
-      </div>
-
-      <div className="shell hero__inner">
-        <div className="hero__text">
-          <span ref={locationRef} className="hero__location">{profil?.location}</span>
-          <h1>
-            <span ref={firstNameHero} className="hero__first">{profil?.firstName}</span><br />
-            <span ref={lastNameHero} className="hero__last">{profil?.lastName}</span>
-          </h1>
-          <p className="hero__role">{profil?.role}</p>
-          <p className="hero__tagline">{profil?.tagline}</p>
-
-          <ul className="hero__layers">
-            {layers.map((item) => (
-              <li key={item.id}>
-                <strong>{item.layer}</strong>
-                <span>{item.tools}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="hero__actions">
-            <TransitionLink className="btn btn--accent" to="/#projets" data-magnetic="0.3">
-              {t("cta.viewProjects")}
-              <MoveRight size={24} aria-hidden="true" />
-            </TransitionLink>
-            <a className="btn" href={CV_URL} download={CV_FILENAME} data-magnetic="0.3">
-              {t("cta.downloadCv")}
-            </a>
-          </div>
-
-          <ul className="hero__socials">
-            {socials.map((social) => (
-              <li key={social.id}>
-                <a href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label} data-magnetic="0.4">
-                  <svg
-                    viewBox={social.viewbox ?? undefined}
-                    fill="currentColor"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d={social.path ?? undefined} />
-                  </svg>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Deux niveaux : le wrap suit le scroll, le portrait flotte */}
-        <div className="hero__portrait-wrap">
-          <div ref={HeroPortrait} className="hero__portrait">
-            <div className="hero__glow" aria-hidden="true"></div>
-            {profil?.portraitUrl && (
-              <img
-                src={assetUrl(profil.portraitUrl)}
-                alt={`Portrait de ${profil.firstName} ${profil.lastName}`}
-                onLoad={() => ScrollTrigger.refresh()}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="shell">
-        <ul className="hero__highlights">
-          <li>
-            <strong>{t("hero.degree")}</strong>
-            <span>{t("hero.degreeField")}</span>
-          </li>
-          <li>
-            <strong>{t("hero.bacTitle")}</strong>
-            <span>{t("hero.bac")}</span>
-          </li>
-          <li>
-            <strong>11</strong>
-            <span>{t("hero.projectsCount")}</span>
-          </li>
-          <li>
-            <strong>8</strong>
-            <span>{t("hero.languagesCount")}</span>
-          </li>
+    <section className="hero" id="hero" ref={root} aria-labelledby="hero-nom">
+      {profil?.location && <p className="hero__where">{profil.location}</p>}
+      {socials.length > 0 && (
+        <ul className="hero__links" aria-label={t("hero.linksLabel")}>
+          {socials.map((social) => (
+            <li key={social.id}>
+              <a href={social.href} target="_blank" rel="noopener noreferrer">{social.label}</a>
+            </li>
+          ))}
         </ul>
+      )}
 
-        <div className="hero__scroll" aria-hidden="true">
-          <span />
-          Scroll
+      <h1 className="hero__name" id="hero-nom">
+        <span className="hero__first">{profil?.firstName}</span>
+        <span className="hero__last" aria-label={lastName}>
+          {Array.from(lastName).map((letter, i) => (
+            <span key={i} aria-hidden="true">{letter}</span>
+          ))}
+        </span>
+      </h1>
+
+      <svg className="hero__fils" ref={svg} aria-hidden="true" focusable="false" />
+
+      {profil?.portraitUrl && (
+        <figure className="hero__portrait">
+          <img
+            src={assetUrl(profil.portraitUrl)}
+            alt={`Portrait de ${profil.firstName} ${lastName}`}
+            width={2096}
+            height={2560}
+            onLoad={() => ScrollTrigger.refresh()}
+          />
+        </figure>
+      )}
+
+      <div className="hero__intro">
+        <p className="hero__statement">{profil?.role}</p>
+        {bio && <p className="hero__bio">{bio}</p>}
+        <div className="hero__actions">
+          <TransitionLink className="btn btn--full" to="/#projets">
+            {t("cta.viewProjects")}
+          </TransitionLink>
+          <a className="btn" href={CV_URL} download={CV_FILENAME}>
+            {t("cta.downloadCv")}
+          </a>
         </div>
       </div>
+
+      {layers.length > 0 && (
+        <div className="stack">
+          {stackTitle && <p className="stack__title">{stackTitle}</p>}
+          <ul className="stack__list">
+            {layers.slice(0, STRAND_COLORS.length).map((item, i) => (
+              <li key={item.id} className={`stack__row${rowTone(i)}`}>
+                <span className="stack__layer">{item.layer}</span>
+                <span className="stack__tools">{item.tools}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

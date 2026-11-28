@@ -1,9 +1,8 @@
-import { Download, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "../lib/gsap";
 import { useTransition } from "../context/transitionContext";
-import { CV_URL, CV_FILENAME } from "../lib/api";
 import TransitionLink from "./transitionLink";
 import useSiteTexts from "../hooks/useSiteTexts";
 
@@ -190,8 +189,7 @@ function Header() {
     <header className="header" ref={headerRef}>
       <div className="header__inner">
         <TransitionLink className="header__brand" to="/" onClick={() => setIsMenuOpen(false)}>
-          <span>ML</span>
-          <span>Maël LLADO</span>
+          Maël Llado
         </TransitionLink>
 
         <nav ref={navRef} id="main-navigation" className={`header__nav${isMenuOpen ? " header__nav--open" : ""}`} aria-label="Navigation principale">
@@ -220,11 +218,6 @@ function Header() {
         </nav>
 
         <div>
-          <a className="header__cv" href={CV_URL} download={CV_FILENAME} data-magnetic="0.25">
-            <Download size={16} aria-hidden="true" />
-            {t("cta.downloadCv")}
-          </a>
-
           <button
             className="header__menu"
             type="button"

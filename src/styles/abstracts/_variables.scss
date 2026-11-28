@@ -2,9 +2,10 @@
   color-scheme: dark light;
   --veil: 255, 255, 255; // teinte des voiles translucides (blanc en sombre, encre en clair)
   --shadow-ink: 0, 0, 0;
-  --text: #f1f2f4;
-  --text-2: #a8adb6;
-  --text-3: #6f757e;
+  --text: #edebe7;
+  --text-2: #b3b6bc;
+  --text-3: #8d9299;
+  --name: #2e3137; // nom géant du hero, décoratif
 
   --accent: #09bcf5;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -24,8 +25,8 @@
   --shadow-a: 0.62;
   --shadow-b: 0.34;
 
-  --bg: #0a0b0d;
-  --bg-2: #0f1114;
+  --bg: #1c1e22;
+  --bg-2: #25282d;
 
   --radius: 18px;
   --radius-lg: 26px;
@@ -58,6 +59,7 @@
   --shadow-b: 0.28;
   --bg: #e7e6e2;
   --bg-2: #f7f6f3;
+  --name: #d6d5d0;
 }
 
 // Par défaut : réglage du système ; le bouton pose data-theme pour forcer l'autre thème

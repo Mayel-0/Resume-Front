@@ -19,19 +19,8 @@
     flex: 1;
     // Léger recouvrement : pas de liseré entre deux volets
     margin-right: -1px;
-    background: var(--bg-2);
+    background: var(--bg);
     will-change: transform;
-
-    &::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--accent), transparent);
-      opacity: 0.8;
-    }
   }
 
   &__inner {
@@ -57,14 +46,6 @@
     }
   }
 
-  &__eyebrow {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
-
   &__meta {
     display: flex;
     align-items: flex-end;
@@ -82,7 +63,7 @@
 
     em {
       font-style: normal;
-      color: var(--accent);
+      color: var(--text-2);
     }
   }
 
@@ -92,10 +73,7 @@
     font-size: clamp(2.6rem, 9vw, 7.5rem);
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    // Contour + remplissage couleur du rideau (voir _marquee.scss)
-    color: var(--bg-2);
-    -webkit-text-stroke: 2px var(--accent);
-    paint-order: stroke fill;
+    color: var(--name);
   }
 
   &__bar {
@@ -106,30 +84,24 @@
     span {
       display: block;
       height: 100%;
-      background: var(--accent);
+      background: var(--lagon);
       transform: scaleX(0);
       transform-origin: left;
     }
   }
 
-  // Monogramme affiché pendant les transitions de page
+  // Monogramme affiché pendant les transitions de page : du texte, sans pastille
   &__mark {
     position: absolute;
     top: 50%;
     left: 50%;
     z-index: 1;
-    width: 84px;
-    height: 84px;
-    margin: -42px 0 0 -42px;
-    display: grid;
-    place-items: center;
-    border-radius: 26px;
-    background: var(--accent);
-    color: #06070a;
+    translate: -50% -50%;
     font-family: "Titre", sans-serif;
-    font-size: 1.9rem;
-    font-weight: 700;
+    font-size: 2.4rem;
+    font-weight: 600;
     letter-spacing: -0.02em;
+    color: var(--text);
     opacity: 0;
     visibility: hidden;
   }

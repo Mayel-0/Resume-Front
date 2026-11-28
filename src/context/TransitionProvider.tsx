@@ -220,9 +220,6 @@ export default function TransitionProvider({ children }: { children: ReactNode }
         </div>
 
         <div className="curtain__inner">
-          <p className="curtain__line curtain__eyebrow">
-            <span>Portfolio — Développeur Full Stack</span>
-          </p>
           <div className="curtain__meta">
             <p className="curtain__line curtain__name">
               <span>

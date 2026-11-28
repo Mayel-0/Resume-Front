@@ -57,24 +57,4 @@
   }
 }
 
-// Dérive lente des halos colorés du hero
-@keyframes orb-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-6%, 8%, 0) scale(1.12);
-  }
-}
 
-// Trait de l'indicateur de scroll, qui tombe en boucle
-@keyframes scroll-hint {
-  0% {
-    transform: translateY(-100%);
-  }
-  60%,
-  100% {
-    transform: translateY(100%);
-  }
-}

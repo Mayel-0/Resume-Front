@@ -7,6 +7,11 @@
 $reveal-margin: 260px; // plus large que l'ombre : le clip-path ne doit jamais la couper
 $hud-bottom: 1.2rem;
 
+.world {
+  // L'accueil occupe tout l'écran : il remonte sous l'en-tête fixe (le padding de <main> sert aux autres pages)
+  margin-top: calc(-1 * (var(--header-h) - 1rem));
+}
+
 .is-world {
   .world__stage {
     position: sticky;
@@ -128,17 +133,6 @@ $hud-bottom: 1.2rem;
       transform: none;
       clip-path: none;
       transition: none;
-    }
-
-    .hero {
-      height: 100%;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .hero__inner {
-      min-height: 0;
-      height: 100%;
     }
   }
 
