@@ -1,7 +1,7 @@
 import { gsap, ScrollTrigger } from "../gsap";
 import { getLenis } from "../lenis";
 import { createHelixPaths, drawHelix, helixLayout, type HelixLayout } from "./helix";
-import { clamp01, drawStrands, smoothPath, type DrawnLine, type Point } from "./strands";
+import { clamp01, drawStrands, pillPath, smoothPath, type DrawnLine, type Point } from "./strands";
 
 /** Durée d'un trajet entre deux chapitres (en écrans de défilement) */
 const MOVE = 1.15;
@@ -18,6 +18,17 @@ const CARD_TRAVEL_S = 2;
 const FACING_MIN = 0.12;
 const FACING_FULL = 0.45;
 const PERSPECTIVE = 1600;
+/** Contact : écart sous l'hélice (en hauteurs d'écran) et marge de la boucle autour du bouton */
+const CONTACT_GAP_DESKTOP = 0.62;
+const CONTACT_GAP_MOBILE = 0.3;
+const CTA_LOOP_MARGIN = 12;
+/** Le panneau Contact apparaît un peu avant que la ligne n'atteigne le bouton */
+const CONTACT_LEAD = 0.05;
+/** Part de l'écran occupée par la carte entière dans la vue d'ensemble */
+const OVERVIEW_W = 0.9;
+const OVERVIEW_H = 0.86;
+/** Nombre de points qui servent à encadrer l'hélice dans la vue d'ensemble */
+const HELIX_FRAME_POINTS = 80;
 
 interface Geo {
   el: HTMLElement;
@@ -27,6 +38,8 @@ interface Geo {
   y: number;
   /** Seuil d'avancée de la ligne à partir duquel le panneau apparaît */
   on: number;
+  /** Vrai si le seuil se lit sur le tracé d'après l'hélice */
+  post?: boolean;
   shown: boolean | null;
 }
 
@@ -41,6 +54,8 @@ interface Stop {
   hu?: number;
   phi?: number;
   turn?: boolean;
+  /** Avancée du tracé d'après l'hélice (vers le contact) */
+  post?: number;
 }
 
 interface CardGeo extends Geo {
@@ -173,6 +188,49 @@ function routeFor(panels: HTMLElement[], geo: Map<HTMLElement, Geo>, W: number, 
   return { points, key };
 }
 
+const lastPoint = (points: Point[]): Point => must(points[points.length - 1]);
+
+interface Ending {
+  /** Tracé d'après l'hélice : de sa sortie jusqu'au bouton */
+  points: Point[];
+  /** Boucle autour du bouton : x, y, largeur, hauteur */
+  loop: [number, number, number, number];
+  /** Point où les quatre brins se resserrent en un seul */
+  pinch: Point;
+}
+
+/** Pose le panneau Contact sous l'hélice (ou sous la dernière étape) et trace la ligne qui se referme autour du bouton. */
+function placeContact(g: Geo, el: HTMLElement, from: HelixLayout | Point, W: number, H: number, mobile: boolean): Ending | null {
+  const button = el.querySelector<HTMLElement>("[data-cta]");
+  // Pas d'adresse e-mail dans les liens : pas de bouton, donc pas de fin de parcours
+  if (!button) return null;
+  const exit: Point = Array.isArray(from) ? from : [from.cx, from.yBottom];
+  g.x = mobile ? W / 2 : W;
+  g.y = exit[1] + H * (mobile ? CONTACT_GAP_MOBILE : CONTACT_GAP_DESKTOP) + g.h / 2;
+  const b = button.getBoundingClientRect();
+  const p = el.getBoundingClientRect();
+  const x = g.x - g.w / 2 + (b.left - p.left);
+  const y = g.y - g.h / 2 + (b.top - p.top);
+  const right = x + b.width;
+  const mid = y + b.height / 2;
+  const pinch: Point = mobile ? [right + W * 0.1, y - H * 0.12] : [right + W * 0.32, y - H * 0.2];
+  const points: Point[] = mobile
+    ? [exit, [W * 0.92, (exit[1] + g.y - g.h / 2) / 2], pinch, [right + W * 0.06, mid]]
+    : [exit, [exit[0] - W * 0.2, exit[1] + H * 0.16], pinch, [right + W * 0.08, mid]];
+  return { points, pinch, loop: [x - CTA_LOOP_MARGIN, y - CTA_LOOP_MARGIN, b.width + 2 * CTA_LOOP_MARGIN, b.height + 2 * CTA_LOOP_MARGIN] };
+}
+
+interface Box { x: number; y: number; w: number; h: number }
+
+/** Cadre qui contient tous les points et tous les panneaux : la vue d'ensemble. */
+function frameAll(points: Point[], boxes: Box[], W: number, H: number): { c: Point; s: number } {
+  const xs = [...points.map((p) => p[0]), ...boxes.flatMap((b) => [b.x - b.w / 2, b.x + b.w / 2])];
+  const ys = [...points.map((p) => p[1]), ...boxes.flatMap((b) => [b.y - b.h / 2, b.y + b.h / 2])];
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  return { c: [(x0 + x1) / 2, (y0 + y1) / 2], s: Math.min((W * OVERVIEW_W) / (x1 - x0), (H * OVERVIEW_H) / (y1 - y0)) };
+}
+
 const groupBox = (geos: Geo[], W: number, H: number) => {
   const x0 = Math.min(...geos.map((g) => g.x - g.w / 2));
   const x1 = Math.max(...geos.map((g) => g.x + g.w / 2));
@@ -201,8 +259,9 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
   const H = window.innerHeight;
   const mobile = W < MOBILE_BREAKPOINT;
   const everyPanel = [...stage.querySelectorAll<HTMLElement>("[data-panel]")];
-  const panels = everyPanel.filter((p) => p.dataset.panel !== "card");
+  const panels = everyPanel.filter((p) => p.dataset.panel !== "card" && p.dataset.panel !== "contact");
   const cardEls = byKind(everyPanel, "card");
+  const contactEl = byKind(everyPanel, "contact")[0];
   if (!["hero", "about", "title"].every((kind) => byKind(panels, kind).length > 0)) return null;
   const geo = measure(stage, everyPanel);
   place(panels, geo, W, H, mobile);
@@ -215,10 +274,15 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     placeHelix(helix, tg, cards, mobile);
   }
   const route = routeFor(panels, geo, W, H, mobile, helix);
+  const ending = contactEl ? placeContact(geo.get(contactEl) as Geo, contactEl, helix ?? lastPoint(route.points), W, H, mobile) : null;
   stage.classList.remove("measuring");
 
   svg.replaceChildren();
   const line: DrawnLine = drawStrands(svg, smoothPath(route.points), mobile);
+  const endLine: DrawnLine | null = ending
+    ? drawStrands(svg, smoothPath(ending.points) + pillPath(...ending.loop), mobile, { startRamp: 0.05, pinchAt: ending.pinch })
+    : null;
+  const endPinch = endLine && ending ? endLine.fracOf(ending.pinch) : 0;
   const helixPaths = helix ? createHelixPaths(svg, helixSvg, mobile) : null;
   const frac = (i: number) => line.fracOf(must(route.points[i]));
   const F = { hero: frac(route.key.hero), aboutIn: frac(route.key.aboutIn), aboutOut: frac(route.key.aboutOut), step1: frac(route.key.step1), stepN: frac(route.key.stepN) };
@@ -229,8 +293,16 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     if (g.el.dataset.panel === "about") g.on = Math.max(0, F.aboutIn - 0.02);
   });
 
+  const contactGeo = contactEl && ending ? (geo.get(contactEl) as Geo) : null;
+  if (contactGeo) {
+    contactGeo.post = true;
+    contactGeo.on = Math.max(0, endPinch - CONTACT_LEAD);
+    flat.push(contactGeo);
+  }
+
   const cam = { x: 0, y: 0, s: 1 };
   const prog = { p: F.hero };
+  const post = { p: 0 };
   const hx = { u: 0, phi: 0 };
   const intro = { k: 0 };
   let focused = 0;
@@ -266,12 +338,15 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
 
   const render = () => {
     const p = prog.p * intro.k;
-    line.strands.forEach(({ el, length }) => {
-      // non-scaling-stroke : les tirets se mesurent en pixels écran, donc à l'échelle de la caméra
-      const scaled = length * cam.s;
-      el.style.strokeDasharray = `${scaled} ${scaled + 10}`;
-      el.style.strokeDashoffset = String(scaled * (1 - p));
-    });
+    // non-scaling-stroke : les tirets se mesurent en pixels écran, donc à l'échelle de la caméra
+    const trace = (drawn: DrawnLine, progress: number) =>
+      drawn.strands.forEach(({ el, length }) => {
+        const scaled = length * cam.s;
+        el.style.strokeDasharray = `${scaled} ${scaled + 10}`;
+        el.style.strokeDashoffset = String(scaled * (1 - progress));
+      });
+    trace(line, p);
+    if (endLine) trace(endLine, post.p);
     const viewBox = `${cam.x - W / 2 / cam.s} ${cam.y - H / 2 / cam.s} ${W / cam.s} ${H / cam.s}`;
     svg.setAttribute("viewBox", viewBox);
     if (helix && helixPaths) {
@@ -285,7 +360,7 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
       const hidden = sx + (g.w * cam.s) / 2 < -200 || sx - (g.w * cam.s) / 2 > W + 200 || sy + (g.h * cam.s) / 2 < -200 || sy - (g.h * cam.s) / 2 > H + 200;
       g.el.style.visibility = hidden ? "hidden" : "visible";
       g.el.style.transform = `translate3d(${(sx - g.w / 2).toFixed(1)}px, ${(sy - g.h / 2).toFixed(1)}px, 0) scale(${cam.s.toFixed(4)})`;
-      const on = p >= g.on;
+      const on = (g.post ? post.p : p) >= g.on;
       if (on !== g.shown) {
         g.shown = on;
         g.el.classList.toggle("is-on", on);
@@ -316,6 +391,24 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     });
   }
 
+  if (ending && contactGeo) {
+    const lastCard = cards[cards.length - 1];
+    const lastPhi = helix && lastCard ? lastCard.phi : 0;
+    const helixPoints = helix
+      ? Array.from({ length: HELIX_FRAME_POINTS + 1 }, (_, i): Point => {
+          const q = helix.project(helix.point3(i / HELIX_FRAME_POINTS, 2), lastPhi);
+          return [q.x, q.y];
+        })
+      : [];
+    const cardBoxes = helix ? cards.map((g): Box => { const q = helix.project(g.anchor, lastPhi); return { x: q.x, y: q.y, w: g.w * 0.6, h: g.h * 0.6 }; }) : [];
+    const map = frameAll([...line.samples, ...(endLine?.samples ?? []), ...helixPoints], [...flat, ...cardBoxes], W, H);
+    const end = { at: 1, hu: helix ? 1 : undefined, phi: lastPhi };
+    stops.push(
+      { id: "carte", c: map.c, s: map.s, hold: 0.55, ...end, post: endPinch },
+      { id: "contact", c: [contactGeo.x, contactGeo.y], s: 1, hold: 0.9, ...end, post: 1 },
+    );
+  }
+
   const firstStop = must(stops[0]);
   Object.assign(cam, { x: firstStop.c[0], y: firstStop.c[1], s: 1 });
   const tl = gsap.timeline({ defaults: { ease: "none", immediateRender: false } });
@@ -325,12 +418,15 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
       const prev = must(stops[i - 1]);
       const d = stop.turn ? TURN : MOVE;
       tl.fromTo(cam, { x: prev.c[0], y: prev.c[1] }, { x: stop.c[0], y: stop.c[1], duration: d, ease: "power2.inOut" }, t);
-      if (!stop.turn) {
+      if (stop.id === "carte" || prev.id === "carte") {
+        tl.fromTo(cam, { s: prev.s }, { s: stop.s, duration: d, ease: "power3.inOut" }, t);
+      } else if (!stop.turn) {
         const dip = Math.min(prev.s, stop.s) * (mobile ? 0.82 : 0.72);
         tl.fromTo(cam, { s: prev.s }, { s: dip, duration: d / 2, ease: "sine.out" }, t)
           .to(cam, { s: stop.s, duration: d / 2, ease: "sine.in" }, t + d / 2);
       }
       tl.fromTo(prog, { p: prev.end ?? prev.at }, { p: stop.at, duration: d, ease: "power1.inOut" }, t);
+      if (endLine) tl.fromTo(post, { p: prev.post ?? 0 }, { p: stop.post ?? 0, duration: d, ease: "power1.inOut" }, t);
       if (helix) tl.fromTo(hx, { u: prev.hu ?? 0, phi: prev.phi ?? 0 }, { u: stop.hu ?? 0, phi: stop.phi ?? 0, duration: d, ease: "power2.inOut" }, t);
       t += d;
     }
@@ -344,15 +440,21 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
   tl.set({}, {}, t);
 
   const marks = stops.map((s) => ({ at: tl.labels[s.id] ?? 0, stop: s.id }));
-  const panelOf = (stopId: string): HTMLElement =>
-    stopId.startsWith("projets") ? must(projectsTitle) : must({ accueil: heroEl, "a-propos": aboutEl, parcours: titleEl }[stopId]);
+  const panelOf = (stopId: string): HTMLElement => {
+    if (stopId === "carte") return projectsTitle ?? titleEl;
+    if (stopId === "contact") return must(contactEl);
+    return stopId.startsWith("projets") ? must(projectsTitle) : must({ accueil: heroEl, "a-propos": aboutEl, parcours: titleEl }[stopId]);
+  };
+  const overviewLabel = stage.dataset.overview ?? "";
   tl.eventCallback("onUpdate", () => {
     render();
     const now = tl.time();
     const current = marks.reduce((cur, m) => (now >= m.at - MOVE / 2 ? m : cur), must(marks[0]));
     const panel = panelOf(current.stop);
     const cardTitle = cardEls[focused]?.querySelector("h3")?.textContent;
-    hudLabel.textContent = current.stop.startsWith("projets") && cardTitle ? `${panel.dataset.label ?? ""} · ${cardTitle}` : (panel.dataset.label ?? "");
+    const label = panel.dataset.label ?? "";
+    if (current.stop === "carte") hudLabel.textContent = overviewLabel;
+    else hudLabel.textContent = current.stop.startsWith("projets") && cardTitle ? `${label} · ${cardTitle}` : label;
     hudBar.parentElement?.style.setProperty("--tone", `var(--${panel.dataset.tone ?? "lagon"})`);
     hudBar.style.transform = `scaleX(${now / t})`;
     stage.dataset.stop = panel.dataset.anchor ?? "";
@@ -377,6 +479,6 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     };
   });
 
-  const targets = () => ({ hero: scrollOfLabel("accueil"), apropos: scrollOfLabel("a-propos"), parcours: scrollOfLabel("parcours"), ...(helix ? { projets: scrollOfLabel("projets-0") } : {}) });
+  const targets = () => ({ hero: scrollOfLabel("accueil"), apropos: scrollOfLabel("a-propos"), parcours: scrollOfLabel("parcours"), ...(helix ? { projets: scrollOfLabel("projets-0") } : {}), ...(ending ? { contact: scrollOfLabel("contact") } : {}) });
   return { render, intro, targets, progress: () => clamp01(st.progress), scrollAt: (p) => st.start + p * (st.end - st.start) };
 }

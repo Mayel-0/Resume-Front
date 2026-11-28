@@ -1,0 +1,39 @@
+import { CV_FILENAME, CV_URL } from "../lib/api";
+import { useWorldActive } from "../context/worldContext";
+import useSiteTexts from "../hooks/useSiteTexts";
+import type { Social } from "../models";
+import WorldPanel from "./worldPanel";
+
+const MAILTO = "mailto:";
+
+/** Fin du parcours : la ligne se referme autour du bouton « M'écrire ». Hors du monde, la section classique prend le relais. */
+function WorldContact({ socials = [] }: { socials?: Social[] }) {
+  const world = useWorldActive();
+  const { t } = useSiteTexts();
+  if (!world) return null;
+
+  const mail = socials.find((social) => social.href.startsWith(MAILTO));
+  const links = socials.filter((social) => social !== mail);
+
+  return (
+    <WorldPanel kind="contact" label={t("contact.panelLabel")} tone="soleil" anchor="contact">
+      <section className="contact-end" id="contact">
+        <h2>{t("contact.title")}</h2>
+        <p>{t("contact.lead")}</p>
+        {mail && (
+          <a className="btn btn--full contact-end__cta" href={mail.href} data-cta>
+            {t("cta.write")}
+          </a>
+        )}
+        <div className="contact-end__links">
+          {links.map((social) => (
+            <a key={social.id} href={social.href} target="_blank" rel="noopener noreferrer">{social.label}</a>
+          ))}
+          <a href={CV_URL} download={CV_FILENAME}>{t("cta.downloadCv")}</a>
+        </div>
+      </section>
+    </WorldPanel>
+  );
+}
+
+export default WorldContact;

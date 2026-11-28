@@ -6,6 +6,7 @@ import WorldPanel from '../components/worldPanel'
 import Skills from '../components/skills'
 import Projects from '../components/projects'
 import ProjectsHelix from '../components/projectsHelix'
+import WorldContact from '../components/worldContact'
 import Contacts from '../components/contacts'
 import Marquee from '../components/marquee'
 import ApiError from '../components/apiError'
@@ -49,12 +50,18 @@ function HomePage() {
         <About briefs={briefs.data} />
         <Parcours timeline={timeline.data} />
         <ProjectsHelix projects={projects.data} projectsTags={projectsTags.data} />
+        <WorldContact socials={socials.data} />
       </World>
-      <Marquee items={skillsItems.data.map((item) => item.label)} duration={60} />
-      <ParcoursNarrative sections={sections.data} />
-      <Skills skillCategories={skillCategories.data} skillsItems={skillsItems.data} />
-      {prefersReducedMotion() && <Projects projects={projects.data} projectsTags={projectsTags.data}/>}
-      <Contacts socials={socials.data} />
+      {/* Mouvement réduit : page classique. Sinon la carte se termine au contact. */}
+      {prefersReducedMotion() && (
+        <>
+          <Marquee items={skillsItems.data.map((item) => item.label)} duration={60} />
+          <ParcoursNarrative sections={sections.data} />
+          <Skills skillCategories={skillCategories.data} skillsItems={skillsItems.data} />
+          <Projects projects={projects.data} projectsTags={projectsTags.data}/>
+          <Contacts socials={socials.data} />
+        </>
+      )}
     </main>
   )
 }

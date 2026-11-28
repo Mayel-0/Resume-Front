@@ -1,0 +1,61 @@
+@use '../abstracts/variables' as *;
+
+// Fin du parcours : le panneau Contact, sans cadre, sous l'hélice des projets.
+.is-world {
+  .p-contact { width: min(820px, 80vw); }
+
+  .contact-end {
+    text-align: center;
+    padding: 2rem 0;
+
+    h2 {
+      font-size: clamp(2.2rem, 5.5vw, 4.4rem);
+      max-width: 15ch;
+      margin-inline: auto;
+    }
+
+    p {
+      color: var(--text-2);
+      max-width: 40ch;
+      margin: 1.2rem auto 2rem;
+    }
+
+    &__cta {
+      min-height: 58px;
+      padding: 0 2.2rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      white-space: nowrap;
+      border-color: var(--text);
+      background: var(--text);
+      color: var(--bg);
+
+      &:hover { background: transparent; color: var(--text); border-color: var(--text); transform: none; }
+    }
+
+    &__links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem 1.6rem;
+      margin-top: 1.5rem;
+      color: var(--text-2);
+
+      a {
+        color: var(--text-2);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-color: var(--border-strong);
+
+        &:hover { color: var(--text); text-decoration-color: currentColor; }
+      }
+    }
+  }
+}
+
+@include respond-to(tablet) {
+  .is-world {
+    .p-contact { width: calc(100vw - 2.5rem); }
+    .contact-end h2 { font-size: clamp(2rem, 9vw, 2.6rem); }
+  }
+}

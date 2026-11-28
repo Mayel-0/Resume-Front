@@ -34,6 +34,13 @@ export function smoothPath(points: Point[]): string {
   return d;
 }
 
+/** Boucle en pilule autour d'un rectangle (le bouton de contact), entrée par la droite. */
+export function pillPath(x: number, y: number, w: number, h: number): string {
+  const r = h / 2;
+  const cy = y + r;
+  return ` L ${x + w} ${cy} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} H ${x + r} A ${r} ${r} 0 0 1 ${x + r} ${y} H ${x + w - r} A ${r} ${r} 0 0 1 ${x + w} ${cy}`;
+}
+
 export interface Strand {
   el: SVGPathElement;
   length: number;
@@ -41,15 +48,24 @@ export interface Strand {
 
 export interface DrawnLine {
   strands: Strand[];
+  /** Points échantillonnés du tracé principal */
+  samples: Point[];
   /** Part (0 à 1) du tracé la plus proche d'un point de la carte */
   fracOf: (point: Point) => number;
+}
+
+export interface StrandOptions {
+  /** Part du tracé sur laquelle les brins secondaires s'écartent au départ */
+  startRamp?: number;
+  /** Point où les brins se resserrent à nouveau ; par défaut, la fin du tracé */
+  pinchAt?: Point;
 }
 
 /**
  * Échantillonne un tracé et dessine les quatre brins dans `svg` :
  * le principal et trois qui ondulent autour, resserrés aux deux bouts.
  */
-export function drawStrands(svg: SVGSVGElement, d: string, mobile: boolean): DrawnLine {
+export function drawStrands(svg: SVGSVGElement, d: string, mobile: boolean, { startRamp = 0.03, pinchAt }: StrandOptions = {}): DrawnLine {
   const probe = document.createElementNS(SVG_NS, "path");
   probe.setAttribute("d", d);
   svg.append(probe);
@@ -74,6 +90,7 @@ export function drawStrands(svg: SVGSVGElement, d: string, mobile: boolean): Dra
     return best / count;
   };
 
+  const pinch = pinchAt ? fracOf(pinchAt) : 1;
   const strands = STRANDS.map((cfg) => {
     let path = d;
     if (cfg.amp) {
@@ -86,7 +103,7 @@ export function drawStrands(svg: SVGSVGElement, d: string, mobile: boolean): Dra
           const dy = b[1] - a[1];
           const len = Math.hypot(dx, dy) || 1;
           const t = i / count;
-          const envelope = Math.min(1, t / 0.03) * clamp01((1 - t) / 0.03);
+          const envelope = Math.min(1, t / startRamp) * clamp01((pinch - t) / 0.03);
           const offset = amp * envelope * Math.sin(((t * total) / cfg.wave) * Math.PI * 2 + cfg.phase);
           return `${i ? "L" : "M"} ${(s[0] - (dy / len) * offset).toFixed(1)} ${(s[1] + (dx / len) * offset).toFixed(1)}`;
         })
@@ -100,5 +117,5 @@ export function drawStrands(svg: SVGSVGElement, d: string, mobile: boolean): Dra
     return { el, length: el.getTotalLength() };
   });
 
-  return { strands, fracOf };
+  return { strands, samples, fracOf };
 }

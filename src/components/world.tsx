@@ -5,6 +5,7 @@ import { buildWorld, type WorldHandle } from "../lib/world/buildWorld";
 import { setWorldTargets } from "../lib/world/targets";
 import { killWarp } from "../lib/world/warp";
 import { useTransition } from "../context/transitionContext";
+import useSiteTexts from "../hooks/useSiteTexts";
 import { WorldContext } from "../context/worldContext";
 
 const RESIZE_DELAY_MS = 250;
@@ -18,7 +19,7 @@ interface WorldProps {
 }
 
 /**
- * World — accueil, À propos et Parcours posés sur une carte. Une ligne à quatre
+ * World — accueil, À propos, Parcours, Projets et Contact posés sur une carte. Une ligne à quatre
  * brins serpente de l'un à l'autre, le scroll fait avancer la caméra (viewBox du SVG).
  * Mouvement réduit : les mêmes enfants s'affichent en page classique, sans ligne.
  */
@@ -32,6 +33,7 @@ function World({ ready, children }: WorldProps) {
   const hudBarRef = useRef<HTMLSpanElement>(null);
   const [handle, setHandle] = useState<WorldHandle | null>(null);
   const { revealed } = useTransition();
+  const { t } = useSiteTexts();
 
   useEffect(() => {
     if (!active || !ready) return undefined;
@@ -119,7 +121,7 @@ function World({ ready, children }: WorldProps) {
   return (
     <WorldContext.Provider value={active}>
       <div className={`world${active ? " is-world" : ""}`} ref={wrapperRef}>
-        <div className="world__stage" ref={stageRef}>
+        <div className="world__stage" ref={stageRef} data-overview={t("contact.overviewLabel")}>
           {active && <svg className="world__trace" ref={svgRef} aria-hidden="true" focusable="false" />}
           {active && <svg className="world__helix" ref={helixSvgRef} aria-hidden="true" focusable="false" />}
           {children}
