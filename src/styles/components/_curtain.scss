@@ -1,11 +1,13 @@
 @use '../abstracts/variables' as *;
 
-// Rideau plein écran : preloader au premier chargement, puis
-// transition entre les pages (piloté par TransitionProvider).
+// Rideau plein écran : transition entre les pages (piloté par TransitionProvider).
+// Caché au départ : le premier chargement passe par SiteLoader (_siteMap.scss).
 .curtain {
   position: fixed;
   inset: 0;
   z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
 
   // Cinq volets qui se lèvent en décalé
   &__panels {
@@ -23,73 +25,6 @@
     will-change: transform;
   }
 
-  &__inner {
-    position: relative;
-    z-index: 1;
-    width: var(--shell);
-    height: 100%;
-    margin-inline: auto;
-    padding-bottom: clamp(2rem, 7vh, 4.5rem);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 1rem;
-  }
-
-  // Chaque ligne masque son contenu, qui monte depuis le bas
-  &__line {
-    margin: 0;
-    overflow: hidden;
-
-    > * {
-      display: block;
-    }
-  }
-
-  &__meta {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.5rem;
-  }
-
-  &__name {
-    font-family: "Titre", sans-serif;
-    font-weight: 600;
-    font-size: clamp(2.6rem, 9vw, 7.5rem);
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--text);
-
-    em {
-      font-style: normal;
-      color: var(--text-2);
-    }
-  }
-
-  &__count {
-    font-family: "Titre", sans-serif;
-    font-weight: 600;
-    font-size: clamp(2.6rem, 9vw, 7.5rem);
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    color: var(--name);
-  }
-
-  &__bar {
-    height: 2px;
-    background: var(--border);
-    overflow: hidden;
-
-    span {
-      display: block;
-      height: 100%;
-      background: var(--lagon);
-      transform: scaleX(0);
-      transform-origin: left;
-    }
-  }
-
   // Monogramme affiché pendant les transitions de page : du texte, sans pastille
   &__mark {
     position: absolute;
@@ -104,19 +39,5 @@
     color: var(--text);
     opacity: 0;
     visibility: hidden;
-  }
-}
-
-@include respond-to(mobile) {
-  .curtain {
-    &__inner {
-      width: $phone-shell;
-    }
-
-    &__meta {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-    }
   }
 }

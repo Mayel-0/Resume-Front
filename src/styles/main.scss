@@ -15,7 +15,6 @@
 @use './components/themeToggle';
 
 @use './components/curtain';
-@use './components/cursor';
 @use './components/marquee';
 
 @use './components/projects';
@@ -25,4 +24,4 @@
 
 @use './pages/home';
 @use './pages/projectD';
-@use './pages/notFound';
+@use './components/siteMap';

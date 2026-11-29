@@ -1,12 +1,12 @@
 import HomePage from './pages/HomePage'
 import ProjectPage from './pages/ProjectD';
-import Notfound from './pages/NotFound';
+import ErrorPage from './pages/ErrorPage';
+import Remount from './components/remount';
 
 import { Routes, Route, useLocation } from "react-router-dom";
 import { prefersReducedMotion } from "./lib/gsap";
 import Header from "./components/header";
 import Footer from "./components/footer";
-import Cursor from "./components/cursor";
 import ThemeToggle from "./components/themeToggle";
 import useSmoothScroll from "./hooks/useSmoothScroll";
 import useMagnetic from "./hooks/useMagnetic";
@@ -25,12 +25,11 @@ function App() {
 
   return (
     <>
-      <Cursor />
       <Header />
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path='/ProjectsD' element={<ProjectPage/>} />
-        <Route path="*" element={<Notfound />} />
+        <Route path="/" element={<Remount render={(recover) => <HomePage onRecovered={recover} />} />} />
+        <Route path='/ProjectsD' element={<Remount render={(recover) => <ProjectPage onRecovered={recover} />} />} />
+        <Route path="*" element={<ErrorPage cause="notFound" />} />
       </Routes>
       {!isMapHome && <Footer />}
       <ThemeToggle />

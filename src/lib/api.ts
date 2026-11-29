@@ -20,6 +20,29 @@ export class ApiRequestError extends Error {
 const pending = new Map<ApiEndpoint, Promise<unknown>>();
 const resolved: Partial<ApiEndpoints> = {};
 
+// Avancement des requêtes réseau : le chargement « Le tracé » avance à ce rythme
+export interface LoadStats {
+  requested: number;
+  settled: number;
+  failed: number;
+}
+let stats: LoadStats = { requested: 0, settled: 0, failed: 0 };
+const listeners = new Set<() => void>();
+
+export const getLoadStats = (): LoadStats => stats;
+
+export function onLoadChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const track = (next: Partial<LoadStats>): void => {
+  stats = { ...stats, ...next };
+  listeners.forEach((listener) => listener());
+};
+
 export const getCached = <E extends ApiEndpoint>(endpoint: E): ApiEndpoints[E] | undefined =>
   resolved[endpoint];
 
@@ -29,6 +52,7 @@ export function fetchApi<E extends ApiEndpoint>(endpoint: E): Promise<ApiEndpoin
   const cached = pending.get(endpoint) as Promise<ApiEndpoints[E]> | undefined;
   if (cached) return cached;
 
+  track({ requested: stats.requested + 1 });
   const request = fetch(`${API_URL}${endpoint}`)
     .then((res) => {
       if (!res.ok) throw new ApiRequestError(res.status, endpoint);
@@ -38,11 +62,13 @@ export function fetchApi<E extends ApiEndpoint>(endpoint: E): Promise<ApiEndpoin
     })
     .then((data) => {
       resolved[endpoint] = data;
+      track({ settled: stats.settled + 1 });
       return data;
     })
     .catch((error: unknown) => {
       // On ne garde pas un échec en cache : la prochaine visite réessaie
       pending.delete(endpoint);
+      track({ settled: stats.settled + 1, failed: stats.failed + 1 });
       throw error;
     });
 

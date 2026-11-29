@@ -3,14 +3,21 @@ import useApi from "../hooks/useApi";
 import { usePageReady } from "../context/transitionContext";
 import { gsap, useGSAP, prefersReducedMotion } from "../lib/gsap";
 import ProjectArticle from "../components/projectArticle";
-import ApiError from "../components/apiError";
+import ErrorPage from "./ErrorPage";
 import Reveal from "../components/reveal";
 import SplitHeading from "../components/splitHeading";
 
 const FILTERS = ["All", "Public", "Privé"] as const;
 type Filter = (typeof FILTERS)[number];
 
-function ProjectPage() {
+interface ProjectPageProps {
+  /** « Réessayer » a tout rechargé : la page est remontée */
+  onRecovered: () => void;
+}
+
+const ENDPOINTS = ["/api/projects", "/api/project-tags", "/api/project-tech-stack"] as const;
+
+function ProjectPage({ onRecovered }: ProjectPageProps) {
   const projects = useApi("/api/projects");
   const projectsTags = useApi("/api/project-tags");
   const projectsStack = useApi("/api/project-tech-stack");
@@ -115,7 +122,7 @@ function ProjectPage() {
     { scope: filtersRef, dependencies: [filtreActive] }
   );
 
-  if (failure) return <ApiError error={failure} />;
+  if (failure) return <ErrorPage cause={failure} endpoints={[...ENDPOINTS]} onRecovered={onRecovered} />;
 
   return (
     <main>

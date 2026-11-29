@@ -17,7 +17,6 @@ function ProjectCard({ project, projectsTags = [] }: ProjectCardProps) {
         className="project-card__media"
         to={`/ProjectsD#${project.slug}`}
         aria-label={t("projects.cardLabel", { title: project.title })}
-        data-cursor="Voir"
       >
         <img
           src={assetUrl(project.imageUrl)}

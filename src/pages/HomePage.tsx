@@ -9,14 +9,19 @@ import ProjectsHelix from '../components/projectsHelix'
 import WorldContact from '../components/worldContact'
 import Contacts from '../components/contacts'
 import Marquee from '../components/marquee'
-import ApiError from '../components/apiError'
+import ErrorPage from './ErrorPage'
 
 import useApi from '../hooks/useApi'
 import { prefersReducedMotion } from '../lib/gsap'
 import { usePageReady } from '../context/transitionContext'
 import useSiteTexts from "../hooks/useSiteTexts"
 
-function HomePage() {
+interface HomePageProps {
+  /** « Réessayer » a tout rechargé : la page est remontée */
+  onRecovered: () => void;
+}
+
+function HomePage({ onRecovered }: HomePageProps) {
 
   const siteTexts = useSiteTexts();
   const profil = useApi("/api/profil");
@@ -37,7 +42,7 @@ function HomePage() {
   // Le rideau (preloader / transition) se lève quand tout est chargé
   usePageReady(!isLoading);
 
-  if (failure) return <ApiError error={failure} />;
+  if (failure) return <ErrorPage cause={failure} onRecovered={onRecovered} />;
   // Les titres sont découpés au montage : il leur faut leur texte dès le départ
   if (siteTexts.loading) return <main />;
 
