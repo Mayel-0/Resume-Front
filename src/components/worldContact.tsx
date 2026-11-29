@@ -4,6 +4,9 @@ import useSiteTexts from "../hooks/useSiteTexts";
 import type { Social } from "../models";
 import WorldPanel from "./worldPanel";
 
+/** Libellé fixe du bouton (non modifiable depuis l'admin) */
+const WRITE_LABEL = "M'écrire";
+
 const MAILTO = "mailto:";
 
 /** Fin du parcours : la ligne se referme autour du bouton « M'écrire ». Hors du monde, la section classique prend le relais. */
@@ -23,7 +26,7 @@ function WorldContact({ socials = [] }: { socials?: Social[] }) {
         <p>{t("contact.lead")}</p>
         {mail ? (
           <a className="btn btn--full contact-end__cta" href={mail.href} data-cta>
-            {t("cta.write")}
+            {WRITE_LABEL}
           </a>
         ) : (
           <a className="btn btn--full contact-end__cta" href={CV_URL} download={CV_FILENAME} data-cta>

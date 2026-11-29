@@ -6,6 +6,9 @@ import { useTransition } from "../context/transitionContext";
 import TransitionLink from "./transitionLink";
 import useSiteTexts from "../hooks/useSiteTexts";
 
+/** Libellé fixe du bouton (non modifiable depuis l'admin) */
+const WRITE_LABEL = "M'écrire";
+
 const SECTIONS = [
   { id: "apropos", textKey: "nav.about" },
   { id: "parcours", textKey: "nav.parcours" },
@@ -222,7 +225,7 @@ function Header() {
 
         {isWorld && (
           <TransitionLink className="btn header__cta" to="/#contact">
-            {t("cta.write")}
+            {WRITE_LABEL}
           </TransitionLink>
         )}
 

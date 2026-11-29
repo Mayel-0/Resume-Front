@@ -196,17 +196,18 @@ export function drawTo(trace: Trace, geo: MapGeo, stops: HTMLElement[], p: numbe
 
 /** 404 : un détour quitte la ligne entre Parcours et Projets et descend jusqu'au panneau */
 export function drawBranch(svg: SVGSVGElement, geo: MapGeo, frame: HTMLElement, card: HTMLElement, instant: boolean): gsap.core.Tween | null {
-  const from = geo.samples[Math.round(SAMPLES * 0.56)];
+  const from = geo.samples[Math.round(SAMPLES * 0.68)];
   if (!from) return null;
   const f = frame.getBoundingClientRect();
   const c = card.getBoundingClientRect();
   const offset = card.classList.contains("is-on") ? 0 : CARD_OFFSET;
-  const to: Point = [c.right - f.left - 48, c.top - f.top - offset];
+  // Miroir : le rond vit du côté opposé au panneau (à droite), hors de son emprise
+  const to: Point = [f.width - (c.right - f.left - 48), c.top - f.top - offset];
   const path = svgEl(svg, "path", {
     class: "site-map__branch",
     pathLength: 1,
     "stroke-dashoffset": instant ? 0 : 1,
-    d: `M${from.x},${from.y} C${from.x},${(from.y + to[1]) / 2} ${to[0] + 60},${to[1] - 80} ${to[0]},${to[1]}`,
+    d: `M${from.x},${from.y} C${from.x},${(from.y + to[1]) / 2} ${to[0] - 60},${to[1] - 80} ${to[0]},${to[1]}`,
   });
   const ring = () => svgEl(svg, "circle", { class: "site-map__ring", cx: to[0], cy: to[1], r: 5 });
   if (instant) {

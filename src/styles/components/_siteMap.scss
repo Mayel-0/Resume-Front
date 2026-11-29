@@ -61,7 +61,7 @@ $pad: clamp(1.25rem, 5vw, 4rem);
   }
 
   &__ring {
-    fill: var(--bg);
+    fill: var(--text-2);
     stroke: var(--text-2);
     stroke-width: 1.5;
   }

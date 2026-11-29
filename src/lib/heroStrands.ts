@@ -5,9 +5,9 @@ export const STRAND_COLORS = ["--lagon", "--menthe", "--mandarine", "--soleil"] 
 export const STRAND_WIDTHS = [3, 2, 2, 1.5] as const;
 const MOBILE_MAX_WIDTH = 899;
 const CLEARANCE_ABOVE_INTRO = 24;
-/** Les fils de sortie se rejoignent à 14 px du bord droit, 16 px sous la liste : départ de la ligne de la carte */
+/** Les fils de sortie se rejoignent à 14 px du bord droit, 64 px sous la liste : départ de la ligne de la carte */
 const JOIN_INSET_X = 14;
-const JOIN_BELOW_STACK = 16;
+const JOIN_BELOW_STACK = 64;
 const DOT_INSET = 5;
 
 interface Box { top: number; bottom: number; left: number; right: number; height: number; width: number }
@@ -50,9 +50,19 @@ function pathFor(i: number, width: number, name: Box, introTop: number, end: { x
     + ` S ${end.x - 70} ${end.y}, ${end.x} ${end.y}`;
 }
 
-/** Fil de sortie : repart de la pastille de droite et rejoint les trois autres au bord droit du hero. */
-function outFor(i: number, from: { x: number; y: number }, join: { x: number; y: number }): string {
-  return `M ${from.x} ${from.y} C ${from.x + 34 + i * 6} ${from.y}, ${join.x - 16 + i * 2} ${join.y - 80 + i * 16}, ${join.x} ${join.y}`;
+/** Marge entre le bord droit de la liste et le premier fil de sortie, puis entre deux fils */
+const GUTTER_GAP = 22;
+const GUTTER_STEP = 8;
+
+/**
+ * Fil de sortie : sort à droite de sa pastille, longe la liste par une gouttière libre (à droite du texte le plus large),
+ * puis rejoint les trois autres au bord droit du hero. Il ne passe donc jamais sur les libellés des lignes du dessous.
+ */
+function outFor(i: number, from: { x: number; y: number }, join: { x: number; y: number }, listRight: number): string {
+  const gx = Math.min(Math.max(from.x, listRight) + GUTTER_GAP + i * GUTTER_STEP, join.x - 4);
+  const midY = from.y + (join.y - from.y) * 0.5;
+  return `M ${from.x} ${from.y} C ${from.x + (gx - from.x) * 0.6} ${from.y}, ${gx} ${from.y + 14}, ${gx} ${midY}`
+    + ` S ${join.x - 16 + i * 2} ${join.y - 30}, ${join.x} ${join.y}`;
 }
 
 /** Crée ou réutilise un chemin : un tracé en cours d'animation ne doit pas être détruit. */
@@ -90,9 +100,10 @@ export function tracePaths(hero: HTMLElement, svg: SVGSVGElement, rows: HTMLElem
     return path;
   });
   const join = stack ? { x: width - JOIN_INSET_X, y: measure(stack, origin, scale).bottom + JOIN_BELOW_STACK } : null;
+  const listRight = Math.max(...used.map((r) => r.right), 0);
   const outs = desktop && join
     ? used.map((r, i) => {
-        const path = pathAt(svg, existingOuts[i], i, outFor(i, { x: r.right - DOT_INSET, y: r.top + r.height / 2 }, join));
+        const path = pathAt(svg, existingOuts[i], i, outFor(i, { x: r.right - DOT_INSET, y: r.top + r.height / 2 }, join, listRight));
         path.classList.add("is-out");
         return path;
       })

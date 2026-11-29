@@ -31,8 +31,8 @@ const OVERVIEW_W = 0.9;
 const OVERVIEW_H = 0.86;
 /** Nombre de points qui servent à encadrer l'hélice dans la vue d'ensemble */
 const HELIX_FRAME_POINTS = 80;
-/** La ligne de la carte part 16 px sous la liste du hero (même point que les fils de sortie) */
-const FOOT_BELOW_STACK = 16;
+/** La ligne de la carte part 64 px sous la liste du hero (même point que les fils de sortie) */
+const FOOT_BELOW_STACK = 64;
 
 interface Geo {
   el: HTMLElement;
