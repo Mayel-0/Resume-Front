@@ -78,7 +78,7 @@ export interface Trace {
   end: number;
 }
 
-export const isMobileMap = (): boolean => window.matchMedia(MOBILE_QUERY).matches;
+const isMobileMap = (): boolean => window.matchMedia(MOBILE_QUERY).matches;
 
 const smooth = (t: number): number => {
   const k = clamp01(t);

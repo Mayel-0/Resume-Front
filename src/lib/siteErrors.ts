@@ -8,7 +8,7 @@ export type ErrorKind = "404" | "api" | "500" | "offline";
 export type ErrorCause = "notFound" | Error;
 
 /** Données de chaque chapitre de la carte, dans l'ordre du trajet */
-export const CHAPTER_ENDPOINTS: ApiEndpoint[][] = [
+const CHAPTER_ENDPOINTS: ApiEndpoint[][] = [
   ["/api/site-texts", "/api/profil", "/api/hero-layers"],
   ["/api/briefs"],
   ["/api/timeline", "/api/sections", "/api/skill-categories", "/api/skill-items"],
