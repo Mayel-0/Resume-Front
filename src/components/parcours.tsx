@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { useRef } from "react";
 import { gsap, useGSAP, prefersReducedMotion } from "../lib/gsap";
 import Reveal from "./reveal";
@@ -147,7 +148,7 @@ export function ParcoursNarrative({ sections = [] }: { sections?: Section[] }) {
             >
               <span className="section__index">{section.index}</span>
               <h3>{section.title}</h3>
-              <div className="narrative__text" dangerouslySetInnerHTML={{ __html: section.html }} />
+              <div className="narrative__text" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(section.html) }} />
             </article>
           ))}
         </Reveal>
