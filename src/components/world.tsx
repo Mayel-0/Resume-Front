@@ -49,7 +49,7 @@ function World({ ready, children }: WorldProps) {
     let current: WorldHandle | null = null;
     let disposed = false;
     let timer: number | undefined;
-    let lastWidth = window.innerWidth;
+    let lastWidth = stage.clientWidth;
 
     const start = (progress = 0) => {
       ctx = gsap.context(() => {
@@ -82,8 +82,8 @@ function World({ ready, children }: WorldProps) {
     });
 
     const onResize = () => {
-      if (window.innerWidth === lastWidth) return;
-      lastWidth = window.innerWidth;
+      if (stage.clientWidth === lastWidth) return;
+      lastWidth = stage.clientWidth;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const progress = current?.progress() ?? 0;

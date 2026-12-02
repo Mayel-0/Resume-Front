@@ -55,7 +55,7 @@
 
 @include respond-to(tablet) {
   .is-world {
-    .p-contact { width: calc(100vw - 2.5rem); }
+    .p-contact { width: calc(100% - 2.5rem); }
     .contact-end h2 { font-size: clamp(2rem, 9vw, 2.6rem); }
   }
 }

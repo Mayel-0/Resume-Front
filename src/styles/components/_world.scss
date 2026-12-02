@@ -123,8 +123,8 @@ $hud-bottom: 1.2rem;
   }
 
   .p-hero {
-    width: 100vw;
-    height: 100svh;
+    width: 100%;
+    height: 100%;
 
     .panel__in {
       width: 100%;
@@ -275,8 +275,8 @@ $hud-bottom: 1.2rem;
 // Même seuil que la carte (buildWorld : < 900 px = mobile)
 @media (max-width: 899px) {
   .is-world {
-    .p-about { width: calc(100vw - 2.5rem); }
-    .p-title, .p-ptitle, .p-step, .p-card { width: calc(100vw - 2.5rem); }
+    .p-about { width: calc(100% - 2.5rem); }
+    .p-title, .p-ptitle, .p-step, .p-card { width: calc(100% - 2.5rem); }
     .about-card { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.4rem; }
     .fiche { grid-template-columns: 1fr; }
     .fiche__media { min-height: 0; aspect-ratio: 16 / 9; }

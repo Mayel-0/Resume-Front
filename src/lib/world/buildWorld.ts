@@ -256,8 +256,9 @@ function placeHelix(layout: HelixLayout, title: Geo, cards: CardGeo[], mobile: b
 
 export function buildWorld(els: WorldElements): WorldHandle | null {
   const { wrapper, stage, svg, helixSvg, hudLabel, hudBar } = els;
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  // Taille réelle de la scène : innerWidth compte la scrollbar (Windows) et décalerait le centre de la caméra
+  const W = stage.clientWidth || window.innerWidth;
+  const H = stage.clientHeight || window.innerHeight;
   const mobile = W < MOBILE_BREAKPOINT;
   const everyPanel = [...stage.querySelectorAll<HTMLElement>("[data-panel]")];
   const panels = everyPanel.filter((p) => p.dataset.panel !== "card" && p.dataset.panel !== "contact");
