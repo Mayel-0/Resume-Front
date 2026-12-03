@@ -12,10 +12,7 @@ $header-pad-x: clamp(1.25rem, 5vw, 4rem);
   display: flex;
   align-items: center;
   height: var(--header-h);
-  border-bottom: 1px solid transparent;
-  transition:
-    border-color 0.3s var(--ease),
-    background 0.3s var(--ease);
+  transition: background 0.3s var(--ease);
 
   // Barre de progression de lecture, sous l'en-tête
   &__progress {
@@ -92,12 +89,10 @@ $header-pad-x: clamp(1.25rem, 5vw, 4rem);
 .header--world,
 .header--world.header--scrolled {
   background: linear-gradient(var(--bg) 55%, transparent);
-  border-bottom-color: transparent;
 }
 
 .header--scrolled {
   background: var(--bg);
-  border-bottom-color: var(--border);
 }
 
 @include respond-to(tablet) {

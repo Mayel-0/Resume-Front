@@ -3,6 +3,9 @@ import Lenis from "lenis";
 import { gsap, ScrollTrigger, prefersReducedMotion } from "../lib/gsap";
 import { setLenis } from "../lib/lenis";
 
+/** Vitesse de la molette (1 = défaut Lenis) */
+const WHEEL_MULTIPLIER = 1.5;
+
 /**
  * useSmoothScroll — Lenis (scroll smooth) synchronisé avec GSAP.
  *
@@ -24,6 +27,7 @@ export default function useSmoothScroll() {
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      wheelMultiplier: WHEEL_MULTIPLIER,
     });
     setLenis(lenis);
 

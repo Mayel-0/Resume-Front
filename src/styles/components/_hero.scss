@@ -69,7 +69,9 @@ $hero-mobile: 899px;
   &__last {
     display: flex;
     justify-content: space-between;
-    margin-top: 0.02em;
+    // Largeur bornée (≈ 100cqw quand la taille suit la largeur) : sur écran ultra-large les lettres restent groupées
+    max-width: 3.7em;
+    margin: 0.02em auto 0;
     font-size: min(27.4cqw, 44svh);
     line-height: 0.78;
     color: var(--name);
