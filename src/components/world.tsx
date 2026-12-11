@@ -81,9 +81,8 @@ function World({ ready, children }: WorldProps) {
       });
     });
 
-    const onResize = () => {
-      if (stage.clientWidth === lastWidth) return;
-      lastWidth = stage.clientWidth;
+    // Relance la mesure : la ligne est tracée d'après la taille réelle des panneaux
+    const rebuild = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const progress = current?.progress() ?? 0;
@@ -91,12 +90,24 @@ function World({ ready, children }: WorldProps) {
         start(progress);
       }, RESIZE_DELAY_MS);
     };
+    const onResize = () => {
+      if (stage.clientWidth === lastWidth) return;
+      lastWidth = stage.clientWidth;
+      rebuild();
+    };
+    // Une police chargée après la première mesure change la largeur du bouton : la boucle ne l'entourerait plus
+    document.fonts.addEventListener("loadingdone", rebuild);
     window.addEventListener("resize", onResize);
+    // La barre de défilement (Windows) peut apparaître après la mesure sans événement resize : la scène rétrécit et tout se décale vers la droite
+    const sizeObserver = new ResizeObserver(onResize);
+    sizeObserver.observe(stage);
 
     return () => {
       disposed = true;
       window.clearTimeout(timer);
+      document.fonts.removeEventListener("loadingdone", rebuild);
       window.removeEventListener("resize", onResize);
+      sizeObserver.disconnect();
       clear();
       setWorldTargets({});
       setHandle(null);
