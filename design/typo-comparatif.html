@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pistes typo du hero, côte à côte · MAEL-337</title>
+<!--
+  Maquette Léa, MAEL-337. Les quatre heros (actuel + 3 pistes) rendus en 1440 × 900 puis réduits,
+  pour comparer à l'œil. Chaque vignette s'ouvre en grand (design/typo-hero.html?piste=N).
+  ?fond=clair · ?section=a-propos (cadre la section À propos au lieu du hero) · ?vue=mobile (4 écrans de 390 × 844)
+-->
+<style>
+@font-face { font-family: "Archivo"; src: url("fonts-typo/Archivo-Variable.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+:root { --bg: #141518; --ink: #edebe7; --ink-2: #a9adb3; --hair: rgba(255,255,255,.1); }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Archivo", system-ui, sans-serif; padding: 28px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 20px; }
+.top h1 { font: 650 20px/1.2 "Archivo"; }
+.top nav { display: flex; gap: .5rem; }
+.top a { color: var(--ink-2); padding: .3rem .8rem; border: 1px solid var(--hair); border-radius: 999px; text-decoration: none; }
+.top a[aria-current] { color: var(--bg); background: var(--ink); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+.piste h2 { font: 650 16px/1.3 "Archivo"; }
+.piste h2 span { color: var(--ink-2); font-weight: 400; }
+.piste p { color: var(--ink-2); max-width: 70ch; margin: .2rem 0 .7rem; }
+.cadre { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; border: 1px solid var(--hair); border-radius: 6px; }
+.cadre iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; pointer-events: none; }
+.cadre a { position: absolute; inset: 0; }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+.mobile .grid { grid-template-columns: repeat(4, 390px); justify-content: start; }
+.mobile .cadre { aspect-ratio: 390 / 844; }
+.mobile .cadre iframe { width: 390px; height: 844px; transform: none !important; }
+.mobile .piste p { display: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Hero : polices actuelles et trois pistes</h1>
+  <nav aria-label="Réglages"><a data-k="section" data-v="">Hero</a><a data-k="section" data-v="a-propos">À propos</a><a data-k="vue" data-v="">Desktop</a><a data-k="vue" data-v="mobile">Mobile</a><a data-k="fond" data-v="">Ardoise</a><a data-k="fond" data-v="clair">Clair</a></nav>
+</div>
+
+<div class="grid">
+  <section class="piste" data-piste="0">
+    <h2>Actuelle <span>· Clash Display + Supreme</span></h2>
+    <p>Référence. Clash Display est très présente sur les sites de studios et de start-up en ce moment ; le nom se lit « tendance » plus que « métier ».</p>
+  </section>
+  <section class="piste" data-piste="1">
+    <h2>1 · Grotesque d’ingénieur <span>· Archivo seul (graisse + largeur)</span></h2>
+    <p>Une seule famille variable. LLADO en large et gras, le texte en largeur normale. Ça a l’allure d’une plaque technique ou d’une doc bien faite : sobre, net, sérieux.</p>
+  </section>
+  <section class="piste" data-piste="2">
+    <h2>2 · Presse <span>· Source Serif 4 + Schibsted Grotesk</span></h2>
+    <p>Le nom et la phrase principale en serif à taille optique, tout le reste en grotesque de journal. Le ton devient posé, presque une signature en bas d’un article.</p>
+  </section>
+  <section class="piste" data-piste="3">
+    <h2>3 · Lettrage fil <span>· LLADO dessiné au trait + Familjen Grotesk</span></h2>
+    <p>Le nom est tracé avec le même trait arrondi que les quatre fils, et il se dessine comme eux à l’ouverture. Le texte reste dans une grotesque à forte personnalité, très lisible.</p>
+  </section>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get("vue") === "mobile") document.body.classList.add("mobile");
+  // Réglages : chaque bouton garde les autres paramètres
+  document.querySelectorAll(".top a").forEach(a => {
+    const p = new URLSearchParams(location.search);
+    a.dataset.v ? p.set(a.dataset.k, a.dataset.v) : p.delete(a.dataset.k);
+    a.href = "?" + p.toString();
+    if ((q.get(a.dataset.k) || "") === a.dataset.v) a.setAttribute("aria-current", "true");
+  });
+  document.querySelectorAll(".piste").forEach(s => {
+    const p = new URLSearchParams({ piste: s.dataset.piste, reduced: "1", embed: "1" });
+    if (q.get("fond") === "clair") p.set("fond", "clair");
+    const hash = q.get("section") === "a-propos" ? "#a-propos" : "";
+    const cadre = Object.assign(document.createElement("div"), { className: "cadre" });
+    const f = Object.assign(document.createElement("iframe"), { title: s.querySelector("h2").textContent, src: "typo-hero.html?" + p + hash, loading: "lazy" });
+    const lien = Object.assign(document.createElement("a"), { href: "typo-hero.html?piste=" + s.dataset.piste + (q.get("fond") === "clair" ? "&fond=clair" : ""), ariaLabel: "Ouvrir en grand" });
+    cadre.append(f, lien);
+    s.append(cadre);
+  });
+  // Réduit chaque hero 1440 × 900 à la largeur de sa vignette
+  const fit = () => document.querySelectorAll(".cadre").forEach(c => c.querySelector("iframe").style.transform = `scale(${c.clientWidth / 1440})`);
+  addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>

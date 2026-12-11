@@ -29,6 +29,9 @@ html {
   // clip (et non hidden) : ne crée pas de conteneur de scroll, ce qui
   // casserait le pin de ScrollTrigger.
   overflow-x: clip;
+  // Barre de défilement toujours présente (Windows) : la scène garde la même largeur
+  // pendant que le monde se mesure, sinon la ligne et le bouton « M'écrire » se décalent.
+  overflow-y: scroll;
 
   @include reduced-motion {
     scroll-behavior: smooth;
