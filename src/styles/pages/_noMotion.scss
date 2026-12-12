@@ -10,34 +10,11 @@
 $calm-mobile: 768px;
 
 
-// ── En-tête : barre pleine, boutons mouvement et thème à droite ──
+// ── En-tête : barre pleine ──
 :root[data-motion="off"] {
   .header {
     background: var(--bg);
     border-bottom: 1px solid var(--border);
-  }
-
-  .header__tools {
-    display: flex;
-    gap: 0.5rem;
-    margin-left: 1.5rem;
-  }
-}
-
-.icon-btn {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-
-  &:hover {
-    background: rgba(var(--veil), 0.06);
   }
 }
 
@@ -448,11 +425,6 @@ $calm-mobile: 768px;
   .calm {
     --read: min(100% - 2rem, 46rem);
     --wide: min(100% - 2rem, 60rem);
-  }
-
-  :root[data-motion="off"] .header__tools {
-    margin-left: auto;
-    margin-right: 0.5rem;
   }
 
   .calm-about {
