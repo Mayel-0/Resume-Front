@@ -137,6 +137,8 @@ $hud-bottom: 1.2rem;
   }
 
   .p-about { width: min(1000px, 74vw); }
+  // La section garde sa largeur de page : le panneau fait la largeur de la carte en blocs
+  .p-services { width: min(1180px, 88vw); }
   .p-title, .p-ptitle { width: min(620px, 60vw); }
   // Titre des projets plus long : une seule ligne, comme la maquette
   @media (min-width: 900px) { .p-ptitle { width: min(900px, 72vw); } }

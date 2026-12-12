@@ -1,9 +1,11 @@
 import { Menu, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "../lib/gsap";
 import { useTransition } from "../context/transitionContext";
 import TransitionLink from "./transitionLink";
+import MotionToggle from "./motionToggle";
+import ThemeToggle from "./themeToggle";
 import useSiteTexts from "../hooks/useSiteTexts";
 
 /** Libellé fixe du bouton (non modifiable depuis l'admin) */
@@ -12,6 +14,7 @@ const WRITE_LABEL = "M'écrire";
 const SECTIONS = [
   { id: "apropos", textKey: "nav.about" },
   { id: "parcours", textKey: "nav.parcours" },
+  { id: "competences", textKey: "nav.skills", calmOnly: true },
   { id: "projets", textKey: "nav.projects" },
   { id: "contact", textKey: "nav.contact" },
 ];
@@ -26,6 +29,9 @@ function Header() {
   const isProjectsPage = location.pathname.toLowerCase() === "/projectsd";
   // Accueil en carte : en-tête toujours visible, 4 liens, bouton « M'écrire » sur mobile (maquette accueil-motion)
   const isWorld = isHomePage && !prefersReducedMotion();
+  // Sans animation : section Compétences en plus, boutons mouvement et thème dans la barre
+  const isCalm = prefersReducedMotion();
+  const sections = useMemo(() => SECTIONS.filter((section) => isCalm || !section.calmOnly), [isCalm]);
   const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const isFirstRender = useRef(true);
@@ -59,7 +65,7 @@ function Header() {
     () => {
       const header = headerRef.current;
 
-      gsap.to(".header__progress span", {
+      if (header?.querySelector(".header__progress")) gsap.to(".header__progress span", {
         scaleX: 1,
         ease: "none",
         scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
@@ -156,7 +162,7 @@ function Header() {
         frameId = undefined;
         return;
       }
-      const currentSection = SECTIONS.map(({ id }) => document.getElementById(id))
+      const currentSection = sections.map(({ id }) => document.getElementById(id))
         .filter((section): section is HTMLElement => section !== null)
         .find((section) => {
           const { top, bottom } = section.getBoundingClientRect();
@@ -182,7 +188,7 @@ function Header() {
       window.removeEventListener("resize", handleScroll);
       if (frameId !== undefined) window.cancelAnimationFrame(frameId);
     };
-  }, [isHomePage]);
+  }, [isHomePage, sections]);
 
   const handleNavClick = (sectionId: string) => {
     setActiveSection(sectionId);
@@ -197,7 +203,7 @@ function Header() {
         </TransitionLink>
 
         <nav ref={navRef} id="main-navigation" className={`header__nav${isMenuOpen ? " header__nav--open" : ""}`} aria-label="Navigation principale">
-          {SECTIONS.map(({ id, textKey }) => {
+          {sections.map(({ id, textKey }) => {
             const isActive = isHomePage && activeSection === id;
             return (
               <TransitionLink
@@ -229,6 +235,13 @@ function Header() {
           </TransitionLink>
         )}
 
+        {isCalm && (
+          <div className="header__tools">
+            <MotionToggle className="icon-btn" />
+            <ThemeToggle className="icon-btn" />
+          </div>
+        )}
+
         {!isWorld && (
           <button
             className="header__menu"
@@ -243,7 +256,7 @@ function Header() {
         )}
       </div>
 
-      {!isWorld && (
+      {!isWorld && !isCalm && (
         <div className="header__progress" aria-hidden="true">
           <span />
         </div>

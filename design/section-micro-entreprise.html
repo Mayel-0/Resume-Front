@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Section micro-entreprise v2 (MAEL-403)</title>
+<script>
+  // ?fond=clair | ?fond=ardoise force le thème ; ?reduced=1 = version sans mouvement ; ?fin=1 = fin de la démo
+  (() => {
+    const p = new URLSearchParams(location.search);
+    const f = p.get("fond");
+    if (f) document.documentElement.dataset.theme = f === "clair" ? "light" : "dark";
+    const off = p.has("reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.dataset.motion = off ? "off" : "on";
+  })();
+</script>
+<style>
+@font-face { font-family: "Text"; src: url("../src/assets/fonts/Supreme-Variable.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Titre"; src: url("../src/assets/fonts/ClashDisplay-Variable.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+
+/* Tokens du site (src/styles/abstracts/_variables.scss) */
+:root {
+  color-scheme: dark;
+  --veil: 255, 255, 255;
+  --text: #edebe7; --text-2: #b3b6bc; --text-3: #8d9299;
+  --lagon: #33c4f2; --menthe: #44d6a0; --mandarine: #ff8b42; --soleil: #ffd04d;
+  --bg: #1c1e22; --bg-2: #25282d;
+  --border: rgba(var(--veil), .09); --border-strong: rgba(var(--veil), .16);
+  --shadow-a: .62; --shadow-b: .34;
+  --radius: 18px; --radius-lg: 26px;
+}
+:root[data-theme="light"] {
+  color-scheme: light; --veil: 23, 25, 28;
+  --text: #17191c; --text-2: #4b5058; --text-3: #6b7078;
+  --lagon: #0b93c6; --menthe: #0e9a6c; --mandarine: #e2621a; --soleil: #d39e00;
+  --bg: #e7e6e2; --bg-2: #f7f6f3; --shadow-a: .52; --shadow-b: .28;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light; --veil: 23, 25, 28;
+    --text: #17191c; --text-2: #4b5058; --text-3: #6b7078;
+    --lagon: #0b93c6; --menthe: #0e9a6c; --mandarine: #e2621a; --soleil: #d39e00;
+    --bg: #e7e6e2; --bg-2: #f7f6f3; --shadow-a: .52; --shadow-b: .28;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 1.0625rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Text", sans-serif; overflow-x: clip; }
+h2, h3 { font-family: "Titre", "Text", sans-serif; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--lagon); outline-offset: 3px; border-radius: 6px; }
+
+.lift {
+  background: var(--bg-2); border-radius: var(--radius-lg);
+  box-shadow:
+    0 50px 160px -40px color-mix(in srgb, var(--tone) calc(var(--shadow-a) * 100%), transparent),
+    0 18px 60px -22px color-mix(in srgb, var(--tone) calc(var(--shadow-b) * 100%), transparent),
+    0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.btn { display: inline-flex; align-items: center; gap: .6rem; min-height: 48px; padding: 0 1.6rem; border-radius: 999px; border: 1.5px solid var(--text); text-decoration: none; font-weight: 500; }
+.btn--full { background: var(--text); color: var(--bg); }
+.btn--full:hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); }
+
+/* ════════════ LA SECTION ════════════ */
+.services { --tone: var(--soleil); width: min(74rem, 100% - 3rem); margin-inline: auto; position: relative; }
+.services__head { text-align: center; margin-bottom: 3rem; }
+.services__kicker { display: inline-flex; align-items: center; gap: .55rem; color: var(--text-2); font-size: .95rem; margin-bottom: 1rem; }
+.services__kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+.services__title { font-size: clamp(2.4rem, 5.4vw, 4.2rem); text-wrap: balance; }
+.services__lead { margin: 1.25rem auto 0; max-width: 36rem; color: var(--text-2); font-size: 1.1rem; }
+.services__lead strong { color: var(--text); font-weight: 600; }
+
+/* Une grande carte découpée en blocs de tailles différentes (pas de cartes dans la carte : de simples filets) */
+.services__panel {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  grid-template-areas: "cms build" "cms host" "cta cta";
+}
+.block { padding: clamp(1.6rem, 3.2vw, 2.6rem); display: flex; flex-direction: column; }
+.block--cms { grid-area: cms; }
+.block--build { grid-area: build; border-left: 1px solid var(--border); }
+.block--host { grid-area: host; border-left: 1px solid var(--border); border-top: 1px solid var(--border); }
+.block__tag { display: inline-flex; align-items: center; gap: .5rem; color: var(--c); font-weight: 600; font-size: .9rem; }
+.block__tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.block__title { font-size: 1.65rem; margin: .7rem 0 .75rem; }
+.block--cms .block__title { font-size: clamp(1.8rem, 2.8vw, 2.3rem); }
+.block__text { color: var(--text-2); max-width: 34rem; }
+.block__details { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.block__details li { padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; color: var(--text); background: color-mix(in srgb, var(--c) 12%, transparent); }
+
+.services__cta { grid-area: cta; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.4rem clamp(1.6rem, 3.2vw, 2.6rem); border-top: 1px solid var(--border); }
+.services__cta p { font-family: "Titre"; font-weight: 500; font-size: 1.25rem; letter-spacing: -.01em; }
+
+/* ── Démo Go Panel : une petite boutique de démonstration ── */
+.editor { margin: 1.75rem 0 0; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg); overflow: hidden; font-size: .82rem; }
+.editor__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--border); color: var(--text-3); }
+.editor__mode { display: inline-flex; align-items: center; gap: .4rem; color: var(--text); font-weight: 600; }
+.editor__mode::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lagon); }
+.editor__page { padding: 1rem 1.1rem 2.6rem; display: grid; gap: 1.6rem; }
+.shop__banner { padding: .45rem .8rem; border-radius: 8px; text-align: center; font-weight: 600; background: color-mix(in srgb, var(--mandarine) 18%, transparent); }
+.shop__body { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.1rem; align-items: center; }
+.shop__img { aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+.shop__img svg { width: 100%; height: 100%; display: block; }
+.shop__name { font-family: "Titre"; font-weight: 600; font-size: 1.2rem; line-height: 1.1; letter-spacing: -.01em; }
+.shop__desc { color: var(--text-3); margin-top: .3rem; }
+.shop__price { display: flex; align-items: baseline; gap: .5rem; margin-top: .7rem; font-weight: 700; font-size: 1.05rem; }
+.shop__price s { color: var(--text-3); font-weight: 500; font-size: .9rem; }
+.shop__badge { padding: .05rem .45rem; border-radius: 6px; font-size: .72rem; background: var(--mandarine); color: #1c1e22; }
+.editor__status { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 1rem; border-top: 1px solid var(--border); color: var(--text-3); }
+.editor__saved { display: inline-flex; align-items: center; gap: .35rem; color: var(--menthe); font-weight: 600; }
+.editor__saved svg { width: 14px; height: 14px; }
+
+.field { position: relative; border-radius: 8px; outline: 1.5px dashed transparent; outline-offset: 4px; }
+.field.is-active { outline-color: var(--lagon); }
+.field__chip { position: absolute; top: -1.7rem; left: -4px; padding: .1rem .5rem; border-radius: 6px; background: var(--lagon); color: #0d1a20; font-size: .72rem; font-weight: 700; white-space: nowrap; visibility: hidden; z-index: 1; }
+.field.is-active .field__chip { visibility: visible; }
+[data-field="promo"] .field__chip { top: auto; bottom: -1.85rem; } /* sous le prix : au-dessus, il couvrirait la description */
+.swap { display: grid; }
+.swap > * { grid-area: 1 / 1; }
+.swap > .old { visibility: hidden; } /* sans JS : état final ; la démo réaffiche l'ancien contenu le temps de jouer */
+
+/* ════════════ CONTEXTE ════════════ */
+.ctx { min-height: 12rem; display: grid; place-items: center; color: var(--text-3); font-size: .9rem; text-align: center; padding: 2rem; }
+.stage { position: relative; padding-block: 9rem; }
+.trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.trace path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+:root[data-motion="on"] .services { translate: -3% 0; } /* sur la carte, le panneau est décalé : la ligne arrive par la droite */
+.seam { display: none; width: 100%; height: 72px; margin-bottom: 3rem; overflow: visible; }
+.seam path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: .3; }
+.seam path.is-chapter { opacity: 1; }
+:root[data-motion="off"] .seam { display: block; }
+:root[data-motion="off"] .trace { display: none; }
+:root[data-motion="off"] .stage { padding-block: 2rem 4rem; }
+
+.mk { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; display: flex; gap: .4rem; padding: .35rem; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border-strong); font-size: .85rem; }
+.mk a { padding: .45rem .9rem; border-radius: 999px; text-decoration: none; border: 1px solid var(--border); }
+
+@media (max-width: 960px) {
+  .services__panel { grid-template-columns: 1fr; grid-template-areas: "cms" "build" "host" "cta"; }
+  .block--build, .block--host { border-left: 0; border-top: 1px solid var(--border); }
+  :root[data-motion="on"] .services { translate: none; }
+  .trace { display: none; }
+}
+@media (max-width: 768px) {
+  .services { width: min(100% - 2rem, 74rem); }
+  .services__head { margin-bottom: 2.25rem; }
+  .block { padding: 1.5rem 1.25rem; }
+  .services__cta { padding: 1.4rem 1.25rem; }
+  .services__cta .btn { width: 100%; justify-content: center; }
+  .shop__body { grid-template-columns: 6rem 1fr; }
+  .mk { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="ctx"><p>… fin des projets …</p></div>
+
+<div class="stage">
+  <!-- Version animée : la ligne arrive par la droite et longe le panneau -->
+  <svg class="trace" viewBox="0 0 1440 1000" preserveAspectRatio="none" aria-hidden="true">
+    <path stroke="var(--soleil)" stroke-width="1.5" d="M1500 40 C1380 60 1370 200 1370 360 C1370 560 1380 840 1090 900 C880 940 640 960 560 1060"/>
+    <path stroke="var(--mandarine)" stroke-width="2" d="M1500 70 C1390 90 1385 220 1385 370 C1385 580 1390 860 1100 920 C890 960 650 975 580 1075"/>
+    <path stroke="var(--menthe)" stroke-width="2" d="M1500 20 C1370 40 1355 190 1355 350 C1355 545 1370 820 1080 880 C870 920 630 945 540 1045"/>
+    <path stroke="var(--lagon)" stroke-width="3" d="M1500 55 C1385 75 1378 210 1378 365 C1378 570 1385 850 1095 910 C885 950 645 968 570 1068"/>
+  </svg>
+
+  <!-- Version sans mouvement : couture soleil, comme les autres chapitres -->
+  <svg class="seam" viewBox="0 0 1200 72" preserveAspectRatio="none" aria-hidden="true">
+    <path stroke="var(--lagon)" stroke-width="3" d="M0 40 C200 22 380 52 600 36 S1000 24 1200 38"/>
+    <path stroke="var(--menthe)" stroke-width="2" d="M0 30 C240 58 420 18 600 42 S980 54 1200 28"/>
+    <path stroke="var(--mandarine)" stroke-width="2" d="M0 50 C180 30 400 62 600 30 S1020 46 1200 48"/>
+    <path class="is-chapter" stroke="var(--soleil)" stroke-width="1.5" d="M0 22 C220 46 440 26 600 50 S960 14 1200 20"/>
+  </svg>
+
+  <!-- ════════════ LA SECTION ════════════ -->
+  <section class="services" id="services" aria-labelledby="services-title">
+    <header class="services__head">
+      <p class="services__kicker">Micro-entreprise</p>
+      <h2 class="services__title" id="services-title">Votre site, je peux aussi m’en occuper</h2>
+      <p class="services__lead">Depuis 2026, je suis aussi micro-entrepreneur à Bordeaux. Je refais votre site, je l’héberge, et <strong>vous le modifiez vous-même</strong> avec l’éditeur que j’ai codé.</p>
+    </header>
+
+    <div class="services__panel lift">
+
+      <!-- Bloc principal : l'éditeur, ce qui distingue l'offre -->
+      <article class="block block--cms" style="--c:var(--lagon)">
+        <p class="block__tag">Go Panel</p>
+        <h3 class="block__title">Modifiez votre site sans m’appeler</h3>
+        <p class="block__text">Vous cliquez sur un texte, une image ou un prix, et vous le changez directement sur la page, un peu comme sur Shopify. Chaque modification est enregistrée comme une version : on peut toujours revenir en arrière.</p>
+
+        <figure class="editor" aria-label="Démonstration de Go Panel : sur une boutique de démonstration, on clique sur un texte, une image ou un prix pour le modifier">
+          <div class="editor__bar"><span>Site de démonstration</span><span class="editor__mode">Mode édition</span></div>
+          <div class="editor__page">
+            <div class="field shop__banner" data-field="promo-banner">
+              <span class="swap"><span class="old">Nouvelle collection</span><span class="new">−20 % sur tout le site ce week-end</span></span>
+            </div>
+            <div class="shop__body">
+              <div class="field shop__img swap" data-field="img"><span class="field__chip">Image</span>
+                <!-- visuels de démo dessinés en SVG (pas de photo inventée) -->
+                <svg class="old" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d9c9b0"/><rect x="28" y="34" width="38" height="40" rx="6" fill="#8a6a4f"/><path d="M66 44 h6 a8 8 0 0 1 0 16 h-6" fill="none" stroke="#8a6a4f" stroke-width="5"/><ellipse cx="47" cy="34" rx="19" ry="4" fill="#6e5440"/></svg>
+                <svg class="new" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#bcd3d8"/><path d="M22 46 h56 a28 24 0 0 1 -56 0z" fill="#2f6f7e"/><ellipse cx="50" cy="46" rx="28" ry="5" fill="#245866"/></svg>
+              </div>
+              <div>
+                <div class="field" data-field="text"><span class="field__chip">Texte</span>
+                  <p class="shop__name swap"><span class="old">Tasse en grès</span><span class="new">Bol en grès émaillé</span></p>
+                </div>
+                <p class="shop__desc">Fait main, pièce unique</p>
+                <div class="field" data-field="promo" style="display:inline-block"><span class="field__chip">Promo</span>
+                  <p class="shop__price swap"><span class="old">24 €</span><span class="new">19 € <s>24 €</s> <span class="shop__badge">−20 %</span></span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="editor__status"><span>Version du jour, 14 h 32</span>
+            <span class="editor__saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Enregistré</span></figcaption>
+        </figure>
+      </article>
+
+      <article class="block block--build" style="--c:var(--menthe)">
+        <p class="block__tag">Refonte</p>
+        <h3 class="block__title">Un site refait à neuf</h3>
+        <p class="block__text">Je reprends vos textes et vos photos et je refais le site en React. Il est d’abord pensé pour le téléphone, il charge vite et il est facile à trouver sur Google.</p>
+        <ul class="block__details" aria-label="Inclus"><li>React</li><li>Mobile d’abord</li><li>Référencement</li></ul>
+      </article>
+
+      <article class="block block--host" style="--c:var(--mandarine)">
+        <p class="block__tag">Hébergement</p>
+        <h3 class="block__title">En ligne, et entretenu</h3>
+        <p class="block__text">Je mets le site sur mon serveur et je m’en occupe ensuite. Vous n’avez rien à gérer de technique.</p>
+        <ul class="block__details" aria-label="Inclus"><li>Nom de domaine</li><li>HTTPS</li><li>Mises à jour</li><li>Sauvegardes</li></ul>
+      </article>
+
+      <div class="services__cta">
+        <p>Un site à refaire, à héberger ou à reprendre en main ?</p>
+        <a class="btn btn--full" href="#contact">Me contacter</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="ctx"><p>… Contact : « Vous recrutez un alternant en développement web ? » …</p></div>
+
+<div class="mk" aria-hidden="true"><a id="mk-fond" href="?fond=clair">Fond clair</a><a id="mk-motion" href="?reduced=1">Sans mouvement</a></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+<script>
+(() => {
+  const root = document.documentElement;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const params = new URLSearchParams(location.search);
+  const OFF = root.dataset.motion === "off";
+
+  // Barre de maquette
+  const dark = getComputedStyle(root).colorScheme.includes("dark");
+  const link = (k, v) => { const q = new URLSearchParams(location.search); v === null ? q.delete(k) : q.set(k, v); return "?" + q; };
+  $("#mk-fond").textContent = dark ? "Fond clair" : "Fond ardoise";
+  $("#mk-fond").href = link("fond", dark ? "clair" : "ardoise");
+  $("#mk-motion").textContent = OFF ? "Avec mouvement" : "Sans mouvement";
+  $("#mk-motion").href = link("reduced", OFF ? null : "1");
+
+  const field = (n) => $(`[data-field="${n}"]`);
+  const activate = (n) => $$(".field").forEach((x) => x.classList.toggle("is-active", x.dataset.field === n));
+
+  // État final = version sans mouvement : nouveaux contenus, champ Promo encadré
+  if (OFF || !window.gsap || params.has("fin")) { activate("promo"); return; }
+
+  gsap.registerPlugin(ScrollTrigger);
+  const E = "cubic-bezier(.22,1,.36,1)";
+
+  // La ligne se trace en suivant le défilement, comme sur la carte
+  $$(".trace path").forEach((path) => {
+    const len = path.getTotalLength();
+    gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+    gsap.to(path, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: ".stage", start: "top 80%", end: "bottom 60%", scrub: true } });
+  });
+
+  // Démo : texte → image → promo (prix + bandeau) → « Enregistré » ; une fois, rejouée au survol
+  const out = (el) => gsap.to(el, { autoAlpha: 0, y: -8, duration: .25, ease: "power2.in" });
+  const inn = (el) => gsap.fromTo(el, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: .4, ease: E });
+  const step = (name, extra) => {
+    const f = field(name);
+    const tl = gsap.timeline()
+      .add(() => activate(name))
+      .fromTo(f.querySelector(".field__chip"), { y: 6, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .18, ease: "power2.out" })
+      .add(out(f.querySelector(".old")), "+=.35")
+      .add(inn(f.querySelector(".new")));
+    if (extra) tl.add(out(extra.querySelector(".old")), "<-.1").add(inn(extra.querySelector(".new")), "<.1");
+    return tl;
+  };
+  const reset = () => {
+    gsap.set(".swap > .old", { autoAlpha: 1, y: 0 });
+    gsap.set(".swap > .new", { autoAlpha: 0, y: 0 });
+    gsap.set(".editor__saved", { autoAlpha: 0 });
+    activate(null);
+  };
+  reset();
+  const demo = gsap.timeline({ paused: true })
+    .add(step("text"))
+    .add(step("img"), "+=.35")
+    .add(step("promo", field("promo-banner")), "+=.35")
+    .fromTo(".editor__saved", { autoAlpha: 0, x: -6 }, { autoAlpha: 1, x: 0, duration: .2, ease: "power2.out" }, "+=.1");
+  $(".editor").addEventListener("mouseenter", () => { if (!demo.isActive()) { reset(); demo.restart(); } });
+
+  // Apparition : comme les autres panneaux de la carte (découverte de haut en bas, +28 px, 0,9 s)
+  const head = $(".services__head"), panel = $(".services__panel");
+  const CLOSED = "inset(-260px -260px 100% -260px)", OPEN = "inset(-260px -260px -260px -260px)";
+  gsap.set([head, panel], { clipPath: CLOSED, y: 28 });
+  gsap.set(".block > *, .services__cta", { autoAlpha: 0, y: 24 });
+  ScrollTrigger.create({
+    trigger: ".services", start: "top 70%", once: true,
+    onEnter: () => gsap.timeline()
+      .to(head, { clipPath: OPEN, y: 0, duration: .9, ease: E })
+      .to(panel, { clipPath: OPEN, y: 0, duration: .9, ease: E }, .16)
+      .to(".block--cms > *", { autoAlpha: 1, y: 0, duration: .45, ease: E, stagger: .06 }, .5)
+      .to(".block--build > *, .block--host > *", { autoAlpha: 1, y: 0, duration: .45, ease: E, stagger: .05 }, .7)
+      .to(".services__cta", { autoAlpha: 1, y: 0, duration: .45, ease: E }, 1)
+      .add(() => demo.play(), "+=.2"),
+  });
+})();
+</script>
+</body>
+</html>

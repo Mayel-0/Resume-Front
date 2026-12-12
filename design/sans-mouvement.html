@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="fr" data-motion="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Version sans mouvement (MAEL-403)</title>
+<script>
+  // ?fond=clair | ?fond=ardoise force le thème, sinon réglage du système
+  (() => {
+    const f = new URLSearchParams(location.search).get("fond");
+    if (f) document.documentElement.dataset.theme = f === "clair" ? "light" : "dark";
+  })();
+</script>
+<style>
+@font-face { font-family: "Text"; src: url("../src/assets/fonts/Supreme-Variable.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Titre"; src: url("../src/assets/fonts/ClashDisplay-Variable.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+
+/* ── Tokens : ceux du site (src/styles/abstracts/_variables.scss), rien d'inventé ── */
+:root {
+  color-scheme: dark;
+  --veil: 255, 255, 255;
+  --text: #edebe7; --text-2: #b3b6bc; --text-3: #8d9299; --name: #2e3137;
+  --lagon: #33c4f2; --menthe: #44d6a0; --mandarine: #ff8b42; --soleil: #ffd04d;
+  --bg: #1c1e22; --bg-2: #25282d;
+  --border: rgba(var(--veil), .09); --border-strong: rgba(var(--veil), .16);
+  --shadow-a: .62; --shadow-b: .34;
+  --radius: 18px; --radius-lg: 26px;
+  --shell: min(1180px, 100% - 3rem);
+  --read: min(46rem, 100% - 3rem);   /* colonne de lecture */
+  --wide: min(60rem, 100% - 3rem);   /* colonne des fiches projet */
+  --chapter-gap: clamp(6rem, 12vw, 10rem);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --veil: 23, 25, 28;
+  --text: #17191c; --text-2: #4b5058; --text-3: #6b7078; --name: #d6d5d0;
+  --lagon: #0b93c6; --menthe: #0e9a6c; --mandarine: #e2621a; --soleil: #d39e00;
+  --bg: #e7e6e2; --bg-2: #f7f6f3;
+  --shadow-a: .52; --shadow-b: .28;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --veil: 23, 25, 28;
+    --text: #17191c; --text-2: #4b5058; --text-3: #6b7078; --name: #d6d5d0;
+    --lagon: #0b93c6; --menthe: #0e9a6c; --mandarine: #e2621a; --soleil: #d39e00;
+    --bg: #e7e6e2; --bg-2: #f7f6f3;
+    --shadow-a: .52; --shadow-b: .28;
+  }
+}
+
+/* Mode sans mouvement : aucune transition, scroll natif */
+*, *::before, *::after { box-sizing: border-box; transition: none !important; animation: none !important; }
+html { font-size: 1.0625rem; line-height: 1.55; -webkit-font-smoothing: antialiased; scroll-behavior: auto; scroll-padding-top: 5rem; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Text", sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: "Titre", "Text", sans-serif; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--lagon); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Ombre de chapitre : la signature de la version animée, gardée telle quelle */
+.tone-lagon { --tone: var(--lagon); }
+.tone-menthe { --tone: var(--menthe); }
+.tone-mandarine { --tone: var(--mandarine); }
+.tone-soleil { --tone: var(--soleil); }
+.lift {
+  background: var(--bg-2);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 50px 160px -40px color-mix(in srgb, var(--tone) calc(var(--shadow-a) * 100%), transparent),
+    0 18px 60px -22px color-mix(in srgb, var(--tone) calc(var(--shadow-b) * 100%), transparent),
+    0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+
+/* ── Header ── */
+.header-bar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); }
+.header { display: flex; align-items: center; gap: 2rem; width: var(--shell); margin-inline: auto; padding: .9rem 0; }
+.header__logo { font-family: "Titre"; font-weight: 600; font-size: 1.1rem; text-decoration: none; letter-spacing: -.02em; }
+.header__nav { display: flex; gap: 1.75rem; margin-left: auto; }
+.header__nav a { color: var(--text-2); text-decoration: none; }
+.header__nav a:hover { color: var(--text); }
+.header__tools { display: flex; gap: .5rem; }
+.icon-btn {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid var(--border-strong); border-radius: 50%;
+  background: transparent; color: var(--text); cursor: pointer;
+}
+.icon-btn:hover { background: rgba(var(--veil), .06); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* ── Hero : identique au site, état final, sans intro ── */
+.hero {
+  position: relative; width: var(--shell); margin-inline: auto;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto 1fr;
+  min-height: min(calc(100svh - 76px), 920px); padding-top: 2.5rem; padding-bottom: 3rem;
+}
+.hero__where { grid-column: 1 / 3; max-width: 34rem; color: var(--text-2); font-size: 1.05rem; }
+.hero__where strong { color: var(--text); font-weight: 600; }
+.hero__links { grid-column: 3; justify-self: end; display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.hero__links a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--border-strong); padding-bottom: 2px; }
+.hero__name { grid-column: 1 / -1; grid-row: 2; position: relative; z-index: 0; margin-top: 3rem; }
+.hero__first { display: block; font-weight: 400; font-size: clamp(3.5rem, 8vw, 7rem); color: var(--text-2); letter-spacing: -.03em; }
+.hero__last { position: absolute; left: -.04em; top: .55em; font-weight: 500; font-size: clamp(8rem, 23vw, 20rem); line-height: .8; color: var(--name); letter-spacing: -.03em; pointer-events: none; z-index: -1; }
+.hero__portrait { grid-column: 2; grid-row: 2 / 4; align-self: end; margin: 0; z-index: 1; }
+.hero__portrait img { width: 100%; height: auto; filter: grayscale(1); mask-image: linear-gradient(to bottom, #000 80%, transparent); }
+.hero__intro { grid-column: 1; grid-row: 3; align-self: end; z-index: 2; }
+.hero__statement { font-family: "Titre"; font-weight: 500; font-size: clamp(1.6rem, 2.6vw, 2.3rem); line-height: 1.12; letter-spacing: -.02em; max-width: 15em; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; border: 1.5px solid var(--text); text-decoration: none; font-weight: 500; }
+.btn--full { background: var(--text); color: var(--bg); }
+.btn:hover { background: rgba(var(--veil), .08); }
+.btn--full:hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); }
+.stack { grid-column: 3; grid-row: 3; align-self: end; z-index: 2; }
+.stack__title { color: var(--text-2); margin-bottom: .75rem; }
+.stack__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.stack__row { display: grid; grid-template-columns: auto 8.5rem 1fr; align-items: baseline; gap: .9rem; padding: .7rem 0; border-bottom: 1px solid var(--border); }
+.stack__row::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
+.stack__layer { font-family: "Titre"; font-weight: 600; font-size: 1.15rem; }
+.stack__tools { color: var(--text-2); font-size: .95rem; }
+.fils { position: absolute; left: calc(50% - 50vw); width: 100vw; top: 9.5rem; height: 120px; z-index: 0; pointer-events: none; overflow: visible; }
+.fils path { fill: none; vector-effect: non-scaling-stroke; }
+
+/* ── Couture entre chapitres : les quatre fils, figés ── */
+.seam { display: block; width: 100%; height: 72px; margin-block: var(--chapter-gap) 3rem; overflow: visible; }
+.seam path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: .3; }
+.seam path.is-chapter { opacity: 1; }
+
+/* ── Chapitre : tête centrée ── */
+.chapter { width: var(--read); margin-inline: auto; }
+.chapter__head { text-align: center; margin-bottom: 3.5rem; }
+.chapter__kicker { display: inline-flex; align-items: center; gap: .55rem; color: var(--text-2); font-size: .95rem; margin-bottom: 1rem; }
+.chapter__kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+.chapter__title { font-size: clamp(2.6rem, 6vw, 4.6rem); }
+.chapter__lead { margin: 1.5rem auto 0; max-width: 36rem; color: var(--text-2); font-size: 1.1rem; }
+.chapter__lead strong { color: var(--text); font-weight: 600; }
+
+/* ── Qui je suis ── */
+.about { padding: clamp(2rem, 5vw, 3.5rem); text-align: center; }
+.about__text { font-family: "Titre"; font-weight: 500; font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.35; letter-spacing: -.01em; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 2.5rem 0 0; border-top: 1px solid var(--border); }
+.facts > div { padding: 1.5rem 1rem 0; }
+.facts > div + div { border-left: 1px solid var(--border); }
+.facts dt { color: var(--text-3); font-size: .9rem; margin-bottom: .35rem; }
+.facts dd { margin: 0; font-weight: 600; }
+
+/* ── Parcours : un fil menthe vertical au centre ── */
+.timeline { position: relative; list-style: none; margin: 0; padding: 0; }
+.timeline::before { content: ""; position: absolute; left: 50%; top: .5rem; bottom: .5rem; width: 2px; translate: -1px 0; background: var(--menthe); opacity: .5; }
+.step { position: relative; display: grid; grid-template-columns: 1fr 3rem 1fr; align-items: start; }
+.step + .step { margin-top: -4.5rem; } /* quinconce : chaque carte démarre à mi-hauteur de la précédente */
+.step__dot { grid-column: 2; grid-row: 1; justify-self: center; margin-top: 1.9rem; width: 13px; height: 13px; border-radius: 50%; background: var(--menthe); box-shadow: 0 0 0 5px var(--bg); }
+.step__card { padding: 1.5rem 1.6rem; }
+.step:nth-child(odd) .step__card { grid-column: 1; grid-row: 1; text-align: right; }
+.step:nth-child(even) .step__card { grid-column: 3; grid-row: 1; }
+.step__when { color: var(--menthe); font-weight: 600; font-size: .92rem; }
+.step__card h3 { font-size: 1.4rem; margin: .35rem 0 .25rem; }
+.step__sub { color: var(--text-2); font-size: .95rem; }
+.step__text { color: var(--text-2); margin-top: .75rem; font-size: .95rem; }
+
+/* ── Compétences : même grammaire que la liste du hero ── */
+.skills { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.skills__row { display: grid; grid-template-columns: 15rem 1fr; gap: 1.5rem; align-items: baseline; padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
+.skills__cat { font-family: "Titre"; font-weight: 600; font-size: 1.25rem; display: flex; align-items: baseline; gap: .7rem; }
+.skills__cat::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; transform: translateY(-2px); }
+.skills__items { color: var(--text-2); }
+.skills__items span + span::before { content: " · "; color: var(--text-3); }
+
+/* ── Projets : la fiche de l'hélice, posée à plat ── */
+.chapter--wide { width: var(--wide); }
+.projects { display: grid; gap: 3.5rem; }
+.card { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.card:nth-child(even) .card__media { order: 2; }
+.card__media { background: rgba(var(--veil), .04); aspect-ratio: 4 / 3; }
+.card__media img { width: 100%; height: 100%; object-fit: cover; }
+.card__body { padding: clamp(1.5rem, 3.5vw, 2.5rem); display: flex; flex-direction: column; justify-content: center; }
+.card__when { color: var(--text-3); font-size: .95rem; }
+.card__body h3 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); margin: .4rem 0 1rem; }
+.card__intro { color: var(--text-2); }
+.card__tags { color: var(--mandarine); font-weight: 600; margin-top: 1rem; }
+.card__link { align-self: flex-start; margin-top: 1.25rem; font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--mandarine); padding-bottom: 2px; }
+.card__link:hover { color: var(--mandarine); }
+
+/* ── Contact : la ligne se referme autour du bouton, figée ── */
+.contact { text-align: center; }
+.contact .chapter__title { font-size: clamp(2.2rem, 5vw, 3.8rem); }
+.contact__cta-wrap { position: relative; display: inline-block; margin-top: 3rem; padding: 2.2rem 3.5rem; }
+.contact__cta-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.contact__cta-wrap path { fill: none; vector-effect: non-scaling-stroke; }
+.contact__cta { position: relative; min-height: 56px; padding: 0 2.2rem; font-size: 1.1rem; }
+.contact__links { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.75rem; margin-top: 2rem; }
+.contact__links a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--border-strong); padding-bottom: 2px; }
+.contact__links a:hover { color: var(--text); }
+
+/* ── Micro-entreprise : copie de design/section-micro-entreprise.html ── */
+
+.services { --tone: var(--soleil); width: min(74rem, 100% - 3rem); margin-inline: auto; position: relative; }
+.services__head { text-align: center; margin-bottom: 3rem; }
+.services__kicker { display: inline-flex; align-items: center; gap: .55rem; color: var(--text-2); font-size: .95rem; margin-bottom: 1rem; }
+.services__kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+.services__title { font-size: clamp(2.4rem, 5.4vw, 4.2rem); text-wrap: balance; }
+.services__lead { margin: 1.25rem auto 0; max-width: 36rem; color: var(--text-2); font-size: 1.1rem; }
+.services__lead strong { color: var(--text); font-weight: 600; }
+
+/* Une grande carte découpée en blocs de tailles différentes (pas de cartes dans la carte : de simples filets) */
+.services__panel {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  grid-template-areas: "cms build" "cms host" "cta cta";
+}
+.block { padding: clamp(1.6rem, 3.2vw, 2.6rem); display: flex; flex-direction: column; }
+.block--cms { grid-area: cms; }
+.block--build { grid-area: build; border-left: 1px solid var(--border); }
+.block--host { grid-area: host; border-left: 1px solid var(--border); border-top: 1px solid var(--border); }
+.block__tag { display: inline-flex; align-items: center; gap: .5rem; color: var(--c); font-weight: 600; font-size: .9rem; }
+.block__tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.block__title { font-size: 1.65rem; margin: .7rem 0 .75rem; }
+.block--cms .block__title { font-size: clamp(1.8rem, 2.8vw, 2.3rem); }
+.block__text { color: var(--text-2); max-width: 34rem; }
+.block__details { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.block__details li { padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; color: var(--text); background: color-mix(in srgb, var(--c) 12%, transparent); }
+
+.services__cta { grid-area: cta; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.4rem clamp(1.6rem, 3.2vw, 2.6rem); border-top: 1px solid var(--border); }
+.services__cta p { font-family: "Titre"; font-weight: 500; font-size: 1.25rem; letter-spacing: -.01em; }
+
+/* ── Démo Go Panel : une petite boutique de démonstration ── */
+.editor { margin: 1.75rem 0 0; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg); overflow: hidden; font-size: .82rem; }
+.editor__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--border); color: var(--text-3); }
+.editor__mode { display: inline-flex; align-items: center; gap: .4rem; color: var(--text); font-weight: 600; }
+.editor__mode::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lagon); }
+.editor__page { padding: 1rem 1.1rem 2.6rem; display: grid; gap: 1.6rem; }
+.shop__banner { padding: .45rem .8rem; border-radius: 8px; text-align: center; font-weight: 600; background: color-mix(in srgb, var(--mandarine) 18%, transparent); }
+.shop__body { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.1rem; align-items: center; }
+.shop__img { aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+.shop__img svg { width: 100%; height: 100%; display: block; }
+.shop__name { font-family: "Titre"; font-weight: 600; font-size: 1.2rem; line-height: 1.1; letter-spacing: -.01em; }
+.shop__desc { color: var(--text-3); margin-top: .3rem; }
+.shop__price { display: flex; align-items: baseline; gap: .5rem; margin-top: .7rem; font-weight: 700; font-size: 1.05rem; }
+.shop__price s { color: var(--text-3); font-weight: 500; font-size: .9rem; }
+.shop__badge { padding: .05rem .45rem; border-radius: 6px; font-size: .72rem; background: var(--mandarine); color: #1c1e22; }
+.editor__status { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 1rem; border-top: 1px solid var(--border); color: var(--text-3); }
+.editor__saved { display: inline-flex; align-items: center; gap: .35rem; color: var(--menthe); font-weight: 600; }
+.editor__saved svg { width: 14px; height: 14px; }
+
+.field { position: relative; border-radius: 8px; outline: 1.5px dashed transparent; outline-offset: 4px; }
+.field.is-active { outline-color: var(--lagon); }
+.field__chip { position: absolute; top: -1.7rem; left: -4px; padding: .1rem .5rem; border-radius: 6px; background: var(--lagon); color: #0d1a20; font-size: .72rem; font-weight: 700; white-space: nowrap; visibility: hidden; z-index: 1; }
+.field.is-active .field__chip { visibility: visible; }
+[data-field="promo"] .field__chip { top: auto; bottom: -1.85rem; } /* sous le prix : au-dessus, il couvrirait la description */
+.swap { display: grid; }
+.swap > * { grid-area: 1 / 1; }
+.swap > .old { visibility: hidden; } /* sans JS : état final ; la démo réaffiche l'ancien contenu le temps de jouer */
+
+@media (max-width: 960px) {
+  .services__panel { grid-template-columns: 1fr; grid-template-areas: "cms" "build" "host" "cta"; }
+  .block--build, .block--host { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 768px) {
+  .services { width: min(100% - 2rem, 74rem); }
+  .services__head { margin-bottom: 2.25rem; }
+  .block { padding: 1.5rem 1.25rem; }
+  .services__cta { padding: 1.4rem 1.25rem; }
+  .services__cta .btn { width: 100%; justify-content: center; }
+  .shop__body { grid-template-columns: 6rem 1fr; }
+}
+
+.footer { width: var(--shell); margin: var(--chapter-gap) auto 0; padding: 1.5rem 0 2rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; color: var(--text-3); font-size: .9rem; }
+
+/* Barre de maquette (hors site) */
+.mk { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; display: flex; gap: .4rem; padding: .35rem; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border-strong); font-size: .85rem; }
+.mk a { padding: .45rem .9rem; border-radius: 999px; text-decoration: none; border: 1px solid var(--border); }
+
+/* ── Tablette ── */
+@media (max-width: 1024px) {
+  .hero { grid-template-columns: 1fr 1fr; }
+  .hero__links { grid-column: 2; }
+  .stack { grid-column: 1 / -1; grid-row: 4; margin-top: 2.5rem; }
+}
+/* ── Mobile (≤ 768) ── */
+@media (max-width: 768px) {
+  :root { --shell: min(100% - 2rem, 1180px); --read: min(100% - 2rem, 46rem); --wide: min(100% - 2rem, 60rem); }
+  .header { gap: 1rem; }
+  .header__nav { display: none; }
+  .header__tools { margin-left: auto; }
+  .hero { display: flex; flex-direction: column; min-height: 0; padding-top: 1.5rem; }
+  .fils { display: none; }
+  .hero__links { margin-top: 1rem; }
+  .hero__name { margin-top: 2rem; }
+  .hero__portrait { width: 78%; align-self: center; margin-top: 1rem; }
+  .hero__intro { margin-top: 1.5rem; }
+  .stack { margin-top: 2.5rem; }
+  .stack__row { grid-template-columns: auto 1fr; row-gap: .1rem; }
+  .stack__tools { grid-column: 2; }
+  .facts { grid-template-columns: 1fr; }
+  .facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
+  .facts > div { padding: 1.1rem 0; }
+  .about { text-align: left; }
+  .timeline::before { left: 6px; }
+  .step { grid-template-columns: 13px 1fr; column-gap: 1.25rem; }
+  .step + .step { margin-top: 1.5rem; }
+  .step__dot { grid-column: 1; }
+  .step:nth-child(n) .step__card { grid-column: 2; text-align: left; }
+  .skills__row { grid-template-columns: 1fr; gap: .35rem; }
+  .card { grid-template-columns: 1fr; }
+  .card:nth-child(even) .card__media { order: 0; }
+  .card__media { aspect-ratio: 16 / 9; }
+  .contact__cta-wrap { padding: 1.8rem 2rem; }
+  .footer { flex-direction: column; gap: .5rem; }
+  .mk { display: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Les quatre fils, figés. Lagon 3 px, mandarine et menthe 2 px, soleil 1,5 px (comme la version animée) -->
+  <symbol id="seam" viewBox="0 0 1200 72">
+    <path data-c="lagon"     stroke="var(--lagon)"     stroke-width="3"   d="M0 40 C200 22 380 52 600 36 S1000 24 1200 38"/>
+    <path data-c="menthe"    stroke="var(--menthe)"    stroke-width="2"   d="M0 30 C240 58 420 18 600 42 S980 54 1200 28"/>
+    <path data-c="mandarine" stroke="var(--mandarine)" stroke-width="2"   d="M0 50 C180 30 400 62 600 30 S1020 46 1200 48"/>
+    <path data-c="soleil"    stroke="var(--soleil)"    stroke-width="1.5" d="M0 22 C220 46 440 26 600 50 S960 14 1200 20"/>
+  </symbol>
+</svg>
+
+<div class="header-bar">
+<header class="header">
+  <a class="header__logo" href="#accueil">Maël Llado</a>
+  <nav class="header__nav" aria-label="Sections">
+    <a href="#a-propos">À propos</a><a href="#parcours">Parcours</a><a href="#competences">Compétences</a><a href="#projets">Projets</a><a href="#contact">Contact</a>
+  </nav>
+  <div class="header__tools">
+    <!-- lucide-react : Play (mouvement coupé → le remettre) -->
+    <a class="icon-btn" href="accueil-motion.html" aria-label="Remettre les animations" title="Remettre les animations">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+    </a>
+    <!-- lucide-react : Sun (bouton jour/nuit existant) -->
+    <button class="icon-btn" type="button" id="theme" aria-label="Changer de thème" title="Changer de thème">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+</div>
+
+<main>
+  <!-- 1. Accueil : le hero du site, tel quel, dans son état final -->
+  <section class="hero" id="accueil">
+        <p class="hero__where">À Bordeaux, en 2ᵉ année à Ynov. <strong>Je cherche une alternance en développement web</strong> à partir de [À PRÉCISER].</p>
+    <ul class="hero__links" aria-label="Ailleurs">
+      <li><a href="https://github.com/Mayel-0">GitHub</a></li>
+      <li><a href="#">LinkedIn</a></li>
+    </ul>
+    <h1 class="hero__name"><span class="hero__first">Maël</span><span class="sr-only"> Llado</span><span class="hero__last" aria-hidden="true">LLADO</span>
+      <svg class="fils" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path stroke="var(--soleil)" stroke-width="1.5" d="M0 30 C300 20 520 90 760 70 S1180 20 1440 60"/>
+        <path stroke="var(--mandarine)" stroke-width="2" d="M0 46 C280 40 540 96 780 80 S1200 40 1440 74"/>
+        <path stroke="var(--menthe)" stroke-width="2" d="M0 72 C320 60 560 104 800 90 S1220 70 1440 92"/>
+        <path stroke="var(--lagon)" stroke-width="3" d="M0 40 C320 34 560 70 780 60 S1200 44 1440 66"/>
+      </svg></h1>
+    <figure class="hero__portrait"><img src="../src/assets/images/portrait.png" alt="Portrait de Maël Llado" width="2096" height="2560"></figure>
+    <div class="hero__intro">
+      <p class="hero__statement">Je construis des applications web en entier, de l’écran jusqu’au serveur qui les fait tourner.</p>
+      <div class="hero__actions">
+        <a class="btn btn--full" href="#projets">Voir mes projets</a>
+        <a class="btn" href="#cv">Télécharger mon CV</a>
+      </div>
+    </div>
+    <div class="stack">
+      <p class="stack__title">Ce site, je l’ai fait de bout en bout :</p>
+      <ul class="stack__list">
+        <li class="stack__row" style="--c:var(--lagon)"><span class="stack__layer">L’interface</span><span class="stack__tools">React, TypeScript, GSAP</span></li>
+        <li class="stack__row" style="--c:var(--menthe)"><span class="stack__layer">L’API</span><span class="stack__tools">Node.js, Express, Zod</span></li>
+        <li class="stack__row" style="--c:var(--mandarine)"><span class="stack__layer">Les données</span><span class="stack__tools">PostgreSQL, Drizzle</span></li>
+        <li class="stack__row" style="--c:var(--soleil)"><span class="stack__layer">Le serveur</span><span class="stack__tools">Docker, Nginx, Oracle Cloud</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. Qui je suis (lagon) -->
+  <svg class="seam" data-tone="lagon" aria-hidden="true"></svg>
+  <section class="chapter tone-lagon" id="a-propos">
+    <header class="chapter__head">
+      <p class="chapter__kicker">À propos</p>
+      <h2 class="chapter__title">Qui je suis</h2>
+    </header>
+    <div class="about lift">
+      <p class="about__text">J’ai commencé par les réseaux et la cybersécurité en bac pro. Aujourd’hui je code surtout pour le web, du navigateur jusqu’au serveur. Ce site tourne sur une machine que j’administre : React pour l’interface, une API Express, PostgreSQL, le tout dans Docker derrière Nginx et Cloudflare. J’en modifie le contenu depuis un back-office que j’ai aussi développé.</p>
+      <dl class="facts">
+        <div><dt>Formation</dt><dd>Ynov Campus Bordeaux, 2ᵉ année</dd></div>
+        <div><dt>Diplôme</dt><dd>Bac pro SN option RISC, mention très bien</dd></div>
+        <div><dt>Je cherche</dt><dd>Une alternance en développement web, dès [À PRÉCISER]</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 3. Parcours (menthe) -->
+  <svg class="seam" data-tone="menthe" aria-hidden="true"></svg>
+  <section class="chapter tone-menthe" id="parcours">
+    <header class="chapter__head">
+      <p class="chapter__kicker">Parcours</p>
+      <h2 class="chapter__title">Mon parcours</h2>
+      <p class="chapter__lead">Passionné d’informatique depuis le collège, j’ai orienté mon parcours vers la programmation. Lors de mes stages chez <strong>Snark Factory</strong>, j’ai découvert le développement web et appris le <strong>HTML, CSS, SCSS et le JavaScript</strong>, en réalisant plusieurs sites en <strong>Vue.js</strong>.</p>
+    </header>
+    <ol class="timeline">
+      <li class="step"><span class="step__dot"></span><div class="step__card lift">
+        <span class="step__when">Aujourd’hui</span><h3>Ynov Campus Bordeaux</h3><p class="step__sub">Étudiant en informatique</p>
+        <p class="step__text">Cursus informatique : développement web, algorithmique, Golang, projets d’équipe et Ydays.</p></div></li>
+      <li class="step"><span class="step__dot"></span><div class="step__card lift">
+        <span class="step__when">Baccalauréat</span><h3>Bac Pro SN option RISC</h3><p class="step__sub">Lycée Jean-Monnet, Libourne — Mention Très Bien</p>
+        <p class="step__text">Systèmes numériques, réseaux, installation et sécurité informatique.</p></div></li>
+      <li class="step"><span class="step__dot"></span><div class="step__card lift">
+        <span class="step__when">Stages</span><h3>Snark Factory</h3><p class="step__sub">Développement web</p>
+        <p class="step__text">Découverte du développement web : HTML, CSS, SCSS, JavaScript et réalisation de sites en Vue.js.</p></div></li>
+      <li class="step"><span class="step__dot"></span><div class="step__card lift">
+        <span class="step__when">Stages</span><h3>Maintenance &amp; boutique spécialisée</h3><p class="step__sub">Support et matériel informatique</p>
+        <p class="step__text">Maintenance informatique et conseil en boutique, pour élargir mes compétences techniques.</p></div></li>
+    </ol>
+  </section>
+
+  <!-- 4. Compétences (les quatre couleurs, une par catégorie) -->
+  <svg class="seam" data-tone="all" aria-hidden="true"></svg>
+  <section class="chapter" id="competences" style="--tone:var(--text-2)">
+    <header class="chapter__head">
+      <p class="chapter__kicker">Compétences</p>
+      <h2 class="chapter__title">Ce que j’utilise</h2>
+    </header>
+    <ul class="skills">
+      <li class="skills__row" style="--c:var(--lagon)"><span class="skills__cat">Langages</span><span class="skills__items"><span>Golang</span><span>Python</span><span>JavaScript</span><span>HTML</span><span>CSS / SCSS</span><span>SQL</span></span></li>
+      <li class="skills__row" style="--c:var(--menthe)"><span class="skills__cat">Front-end</span><span class="skills__items"><span>Vue.js</span><span>React</span><span>Vite</span><span>GSAP</span><span>Responsive design</span></span></li>
+      <li class="skills__row" style="--c:var(--mandarine)"><span class="skills__cat">Back-end &amp; données</span><span class="skills__items"><span>Go (net/http)</span><span>Node.js</span><span>PostgreSQL</span><span>APIs REST</span><span>Authentification A2F</span></span></li>
+      <li class="skills__row" style="--c:var(--soleil)"><span class="skills__cat">Autres</span><span class="skills__items"><span>Git &amp; GitHub</span><span>Cybersécurité / CTF</span><span>Linux</span><span>Nginx / PM2</span><span>Raspberry Pi / NAS</span></span></li>
+    </ul>
+  </section>
+
+  <!-- 5. Projets (mandarine) -->
+  <svg class="seam" data-tone="mandarine" aria-hidden="true"></svg>
+  <section class="chapter chapter--wide tone-mandarine" id="projets">
+    <header class="chapter__head">
+      <p class="chapter__kicker">Projets</p>
+      <h2 class="chapter__title">Ce que j’ai construit</h2>
+    </header>
+    <div class="projects">
+      <article class="card lift"><div class="card__media"><img src="../src/assets/images/Eldoria.webp" alt="" loading="lazy"></div><div class="card__body"><p class="card__when">Ynov B1</p><h3>Projet_Red : Eldoria</h3><p class="card__intro">Ce projet a été créé dans le cadre de mes études à Ynov Campus lors de ma première année (B1). Il a été réalisé en une semaine en Golang.</p><p class="card__tags">Golang · CLI · Jeu</p><a class="card__link" href="#">Voir le projet sur GitHub</a></div></article>
+      <article class="card lift"><div class="card__media"><img src="../src/assets/images/FaceRecognition.webp" alt="" loading="lazy"></div><div class="card__body"><p class="card__when">Bac Pro SN</p><h3>Face Recognition</h3><p class="card__intro">J’ai eu 4 semaines pour coder un logiciel en Python pour la reconnaissance faciale sur photos, vidéos et webcam en direct.</p><p class="card__tags">Python · Vision · OpenCV</p><a class="card__link" href="#">Voir le projet sur GitHub</a></div></article>
+      <article class="card lift"><div class="card__media"><img src="../src/assets/images/CTF.webp" alt="" loading="lazy"></div><div class="card__body"><p class="card__when">2025</p><h3>CTF</h3><p class="card__intro">J’ai participé au CTF 2025 sur le site Root Me, organisé par cette même plateforme.</p><p class="card__tags">Cybersécurité · Root Me · Web</p><a class="card__link" href="#">Voir le projet sur GitHub</a></div></article>
+      <article class="card lift"><div class="card__media"><img src="../src/assets/images/onepiecedle.png" alt="" loading="lazy"></div><div class="card__body"><p class="card__when">Projet perso</p><h3>One Piece DLE</h3><p class="card__intro">Fan game basé sur l’univers de One Piece. Le but est de trouver un personnage précis parmi 250, comme un Geoguessr pour les personnages.</p><p class="card__tags">Vue.js · Jeu · Front-end</p><a class="card__link" href="#">Voir le site</a></div></article>
+      <article class="card lift"><div class="card__media"><img src="../src/assets/images/cloudperso.png" alt="" loading="lazy"></div><div class="card__body"><p class="card__when">Projet perso</p><h3>Cloud Perso</h3><p class="card__intro">Projet personnel full Golang web avec communication base de données, hébergé sur NAS/Raspberry Pi.</p><p class="card__tags">Golang · MySQL · Self-hosted</p><a class="card__link" href="#">Voir le projet sur GitHub</a></div></article>
+      <article class="card lift"><div class="card__media"><img src="../src/assets/images/tecktalk.png" alt="" loading="lazy"></div><div class="card__body"><p class="card__when">Ydays</p><h3>Tech Talk</h3><p class="card__intro">Plateforme de podcasts créés par des étudiants pour des étudiants sur la tech et l’impact de l’IA sur nos métiers.</p><p class="card__tags">Web · Podcast · En cours</p><a class="card__link" href="#">Voir le projet sur GitHub</a></div></article>
+    </div>
+  </section>
+
+  <!-- 6. Micro-entreprise (soleil) : l'offre, juste avant le contact -->
+  <svg class="seam" data-tone="soleil" aria-hidden="true"></svg>
+  <section class="services" id="services" aria-labelledby="services-title">
+    <header class="services__head">
+      <p class="services__kicker">Micro-entreprise</p>
+      <h2 class="services__title" id="services-title">Votre site, je peux aussi m’en occuper</h2>
+      <p class="services__lead">Depuis 2026, je suis aussi micro-entrepreneur à Bordeaux. Je refais votre site, je l’héberge, et <strong>vous le modifiez vous-même</strong> avec l’éditeur que j’ai codé.</p>
+    </header>
+
+    <div class="services__panel lift">
+
+      <!-- Bloc principal : l'éditeur, ce qui distingue l'offre -->
+      <article class="block block--cms" style="--c:var(--lagon)">
+        <p class="block__tag">Go Panel</p>
+        <h3 class="block__title">Modifiez votre site sans m’appeler</h3>
+        <p class="block__text">Vous cliquez sur un texte, une image ou un prix, et vous le changez directement sur la page, un peu comme sur Shopify. Chaque modification est enregistrée comme une version : on peut toujours revenir en arrière.</p>
+
+        <figure class="editor" aria-label="Démonstration de Go Panel : sur une boutique de démonstration, on clique sur un texte, une image ou un prix pour le modifier">
+          <div class="editor__bar"><span>Site de démonstration</span><span class="editor__mode">Mode édition</span></div>
+          <div class="editor__page">
+            <div class="field shop__banner" data-field="promo-banner">
+              <span class="swap"><span class="old">Nouvelle collection</span><span class="new">−20 % sur tout le site ce week-end</span></span>
+            </div>
+            <div class="shop__body">
+              <div class="field shop__img swap" data-field="img"><span class="field__chip">Image</span>
+                <!-- visuels de démo dessinés en SVG (pas de photo inventée) -->
+                <svg class="old" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d9c9b0"/><rect x="28" y="34" width="38" height="40" rx="6" fill="#8a6a4f"/><path d="M66 44 h6 a8 8 0 0 1 0 16 h-6" fill="none" stroke="#8a6a4f" stroke-width="5"/><ellipse cx="47" cy="34" rx="19" ry="4" fill="#6e5440"/></svg>
+                <svg class="new" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#bcd3d8"/><path d="M22 46 h56 a28 24 0 0 1 -56 0z" fill="#2f6f7e"/><ellipse cx="50" cy="46" rx="28" ry="5" fill="#245866"/></svg>
+              </div>
+              <div>
+                <div class="field" data-field="text"><span class="field__chip">Texte</span>
+                  <p class="shop__name swap"><span class="old">Tasse en grès</span><span class="new">Bol en grès émaillé</span></p>
+                </div>
+                <p class="shop__desc">Fait main, pièce unique</p>
+                <div class="field is-active" data-field="promo" style="display:inline-block"><span class="field__chip">Promo</span>
+                  <p class="shop__price swap"><span class="old">24 €</span><span class="new">19 € <s>24 €</s> <span class="shop__badge">−20 %</span></span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="editor__status"><span>Version du jour, 14 h 32</span>
+            <span class="editor__saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Enregistré</span></figcaption>
+        </figure>
+      </article>
+
+      <article class="block block--build" style="--c:var(--menthe)">
+        <p class="block__tag">Refonte</p>
+        <h3 class="block__title">Un site refait à neuf</h3>
+        <p class="block__text">Je reprends vos textes et vos photos et je refais le site en React. Il est d’abord pensé pour le téléphone, il charge vite et il est facile à trouver sur Google.</p>
+        <ul class="block__details" aria-label="Inclus"><li>React</li><li>Mobile d’abord</li><li>Référencement</li></ul>
+      </article>
+
+      <article class="block block--host" style="--c:var(--mandarine)">
+        <p class="block__tag">Hébergement</p>
+        <h3 class="block__title">En ligne, et entretenu</h3>
+        <p class="block__text">Je mets le site sur mon serveur et je m’en occupe ensuite. Vous n’avez rien à gérer de technique.</p>
+        <ul class="block__details" aria-label="Inclus"><li>Nom de domaine</li><li>HTTPS</li><li>Mises à jour</li><li>Sauvegardes</li></ul>
+      </article>
+
+      <div class="services__cta">
+        <p>Un site à refaire, à héberger ou à reprendre en main ?</p>
+        <a class="btn btn--full" href="#contact">Me contacter</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Contact : les quatre fils pleins, comme quand ils se rejoignent avant le contact sur la carte -->
+  <svg class="seam" data-tone="all" aria-hidden="true"></svg>
+  <section class="chapter contact tone-soleil" id="contact">
+    <p class="chapter__kicker">Contact</p>
+    <h2 class="chapter__title">Vous recrutez un alternant en développement web ?</h2>
+    <p class="chapter__lead">Le plus simple est de m’écrire. Mon CV et mes profils sont juste en dessous.</p>
+    <div class="contact__cta-wrap">
+      <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+        <path stroke="var(--soleil)" stroke-width="2" d="M150 6 C250 4 296 30 294 60 S240 116 150 114 S4 92 6 58 S60 8 150 6"/>
+        <path stroke="var(--mandarine)" stroke-width="1.5" opacity=".7" d="M150 13 C240 11 287 35 285 62 S236 107 150 107 S13 88 13 60 S66 15 150 13"/>
+        <path stroke="var(--menthe)" stroke-width="1.5" opacity=".7" d="M150 1 C258 1 300 26 298 58 S244 120 150 119 S0 96 2 58 S54 1 150 1"/>
+        <path stroke="var(--lagon)" stroke-width="1.5" opacity=".7" d="M150 9 C246 7 291 33 289 60 S238 111 150 110 S9 90 10 59 S62 11 150 9"/>
+      </svg>
+      <a class="btn btn--full contact__cta" href="#">M’écrire</a>
+    </div>
+    <div class="contact__links"><a href="#">LinkedIn</a><a href="https://github.com/Mayel-0">GitHub</a><a href="#cv">Télécharger le CV</a></div>
+  </section>
+</main>
+
+<footer class="footer"><span>Maël Llado</span><span>Bordeaux</span></footer>
+
+<div class="mk" aria-hidden="true"><a id="mk-fond" href="?fond=clair">Fond clair</a><a href="accueil-motion.html">Version avec mouvement</a></div>
+
+<script>
+  // Coutures : le fil du chapitre en avant, les trois autres en retrait
+  const sym = document.querySelector("#seam");
+  document.querySelectorAll(".seam").forEach((svg) => {
+    const tone = svg.dataset.tone;
+    svg.setAttribute("viewBox", sym.getAttribute("viewBox"));
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.innerHTML = sym.innerHTML;
+    svg.querySelectorAll("path").forEach((p) => p.classList.toggle("is-chapter", tone === "all" || p.dataset.c === tone));
+  });
+  // Bouton thème + barre de maquette
+  const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  const target = dark ? "?fond=clair" : "?fond=ardoise";
+  const mk = document.querySelector("#mk-fond");
+  mk.textContent = dark ? "Fond clair" : "Fond ardoise";
+  mk.href = target;
+  document.querySelector("#theme").addEventListener("click", () => { location.search = target; });
+</script>
+</body>
+</html>

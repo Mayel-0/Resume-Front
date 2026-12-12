@@ -9,19 +9,16 @@
 @use './components/worldContact';
 @use './components/about';
 @use './components/parcours';
-@use './components/skills';
-@use './components/contacts';
 @use './components/footer';
 @use './components/themeToggle';
+@use './components/services';
 
 @use './components/curtain';
-@use './components/marquee';
 
-@use './components/projects';
-@use './components/projectCard';
 
 @use './components/projectArticle';
 
 @use './pages/home';
 @use './pages/projectD';
 @use './components/siteMap';
+@use './pages/noMotion';

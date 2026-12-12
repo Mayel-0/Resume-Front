@@ -8,6 +8,7 @@ import { prefersReducedMotion } from "./lib/gsap";
 import Header from "./components/header";
 import Footer from "./components/footer";
 import ThemeToggle from "./components/themeToggle";
+import MotionToggle from "./components/motionToggle";
 import useSmoothScroll from "./hooks/useSmoothScroll";
 import useMagnetic from "./hooks/useMagnetic";
 import useTilt from "./hooks/useTilt";
@@ -32,7 +33,13 @@ function App() {
         <Route path="*" element={<ErrorPage cause="notFound" />} />
       </Routes>
       {!isMapHome && <Footer />}
-      <ThemeToggle />
+      {/* Sans animation, les deux boutons sont dans l'en-tête */}
+      {!prefersReducedMotion() && (
+        <>
+          <MotionToggle />
+          <ThemeToggle />
+        </>
+      )}
     </>
   );
 }

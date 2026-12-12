@@ -16,6 +16,7 @@
       try {
         var t = localStorage.getItem('theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        if (localStorage.getItem('motion') === 'off') document.documentElement.dataset.motion = 'off';
       } catch (e) {}
     </script>
     <meta name="color-scheme" content="dark light" />

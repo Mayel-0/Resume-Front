@@ -5,9 +5,19 @@
 // --- Mixins -------------------------------------------------
 
 // Utilisation : @include reduced-motion { ... }
+// Couvre aussi le bouton « sans animation » (html[data-motion="off"])
 @mixin reduced-motion {
   @media (prefers-reduced-motion: reduce) {
     @content;
+  }
+  @if & {
+    :root[data-motion="off"] & {
+      @content;
+    }
+  } @else {
+    :root[data-motion="off"] {
+      @content;
+    }
   }
 }
 

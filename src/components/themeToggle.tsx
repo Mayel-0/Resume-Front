@@ -12,7 +12,7 @@ function readTheme(): Theme {
 }
 
 // Raccourci pour voir l'autre thème sans changer les réglages du système
-function ThemeToggle() {
+function ThemeToggle({ className = "theme-toggle" }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>(readTheme);
   const next: Theme = theme === "light" ? "dark" : "light";
 
@@ -29,7 +29,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className={className}
       onClick={toggle}
       aria-label={next === "light" ? "Passer au thème clair" : "Passer au thème sombre"}
     >
