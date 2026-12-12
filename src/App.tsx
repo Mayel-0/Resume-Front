@@ -33,13 +33,9 @@ function App() {
         <Route path="*" element={<ErrorPage cause="notFound" />} />
       </Routes>
       {!isMapHome && <Footer />}
-      {/* Sans animation, les deux boutons sont dans l'en-tête */}
-      {!prefersReducedMotion() && (
-        <>
-          <MotionToggle />
-          <ThemeToggle />
-        </>
-      )}
+      {/* Toujours au même endroit, avec ou sans animation */}
+      <MotionToggle />
+      <ThemeToggle />
     </>
   );
 }

@@ -9,7 +9,7 @@ const systemReduces = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 
 // Coupe toutes les animations : page classique qu'on lit de haut en bas.
 // Tout le site décide de son mode au montage, d'où le rechargement.
-function MotionToggle({ className = "theme-toggle theme-toggle--motion" }: { className?: string }) {
+function MotionToggle() {
   const { t } = useSiteTexts();
   const isOff = document.documentElement.dataset.motion === "off";
   // Mouvement réduit demandé par le système : on le respecte, pas de bouton pour le forcer
@@ -29,7 +29,7 @@ function MotionToggle({ className = "theme-toggle theme-toggle--motion" }: { cla
   };
 
   return (
-    <button type="button" className={className} onClick={toggle} aria-pressed={isOff} aria-label={label} title={label}>
+    <button type="button" className="theme-toggle theme-toggle--motion" onClick={toggle} aria-pressed={isOff} aria-label={label} title={label}>
       {isOff ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
     </button>
   );

@@ -4,8 +4,6 @@ import { useLocation } from "react-router-dom";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "../lib/gsap";
 import { useTransition } from "../context/transitionContext";
 import TransitionLink from "./transitionLink";
-import MotionToggle from "./motionToggle";
-import ThemeToggle from "./themeToggle";
 import useSiteTexts from "../hooks/useSiteTexts";
 
 /** Libellé fixe du bouton (non modifiable depuis l'admin) */
@@ -16,6 +14,8 @@ const SECTIONS = [
   { id: "parcours", textKey: "nav.parcours" },
   { id: "competences", textKey: "nav.skills", calmOnly: true },
   { id: "projets", textKey: "nav.projects" },
+  // Libellé de secours tant que la clé n'est pas en base
+  { id: "services", textKey: "nav.services", fallback: "Micro-entreprise" },
   { id: "contact", textKey: "nav.contact" },
 ];
 
@@ -29,7 +29,7 @@ function Header() {
   const isProjectsPage = location.pathname.toLowerCase() === "/projectsd";
   // Accueil en carte : en-tête toujours visible, 4 liens, bouton « M'écrire » sur mobile (maquette accueil-motion)
   const isWorld = isHomePage && !prefersReducedMotion();
-  // Sans animation : section Compétences en plus, boutons mouvement et thème dans la barre
+  // Sans animation : section Compétences en plus
   const isCalm = prefersReducedMotion();
   const sections = useMemo(() => SECTIONS.filter((section) => isCalm || !section.calmOnly), [isCalm]);
   const headerRef = useRef<HTMLElement>(null);
@@ -203,7 +203,7 @@ function Header() {
         </TransitionLink>
 
         <nav ref={navRef} id="main-navigation" className={`header__nav${isMenuOpen ? " header__nav--open" : ""}`} aria-label="Navigation principale">
-          {sections.map(({ id, textKey }) => {
+          {sections.map(({ id, textKey, fallback }) => {
             const isActive = isHomePage && activeSection === id;
             return (
               <TransitionLink
@@ -213,7 +213,7 @@ function Header() {
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => handleNavClick(id)}
               >
-                {t(textKey)}
+                {t(textKey) || fallback}
               </TransitionLink>
             );
           })}
@@ -233,13 +233,6 @@ function Header() {
           <TransitionLink className="btn header__cta" to="/#contact">
             {WRITE_LABEL}
           </TransitionLink>
-        )}
-
-        {isCalm && (
-          <div className="header__tools">
-            <MotionToggle className="icon-btn" />
-            <ThemeToggle className="icon-btn" />
-          </div>
         )}
 
         {!isWorld && (
