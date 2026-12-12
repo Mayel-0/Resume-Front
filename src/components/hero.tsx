@@ -3,6 +3,7 @@ import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "../lib/gsap"
 import { useTransition } from "../context/transitionContext";
 import { assetUrl, CV_URL, CV_FILENAME } from "../lib/api";
 import TransitionLink from "./transitionLink";
+import { withBold } from "../lib/withBold";
 import type { HeroLayer, Profile, Social } from "../models";
 import useSiteTexts from "../hooks/useSiteTexts";
 import { tracePaths, STRAND_COLORS, STRAND_WIDTHS, type HeroStrands } from "../lib/heroStrands";
@@ -22,11 +23,6 @@ const DIMMED_OPACITY = 0.18;
 /** Les fils de sortie se dessinent après ceux d'entrée, plus vite */
 const OUT_START_S = 1.85;
 const OUT_DURATION_S = 0.85;
-
-/** `**texte**` dans un champ de l'admin : passage en gras (maquette : « Je cherche une alternance… ») */
-function withBold(text: string) {
-  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
-}
 
 function Hero({ profil, layers = [], socials = [] }: HeroProps) {
   const { t } = useSiteTexts();

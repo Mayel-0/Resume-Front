@@ -26,3 +26,8 @@
     border-color: var(--accent-line);
   }
 }
+
+// Bouton « sans animation », juste à gauche du thème
+.theme-toggle--motion {
+  right: calc(1.25rem + 48px);
+}

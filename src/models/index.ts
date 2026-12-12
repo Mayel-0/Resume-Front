@@ -4,6 +4,7 @@ import type { HeroLayer } from "./heroLayer";
 import type { Profile } from "./profile";
 import type { Project, ProjectTag, ProjectTechStack } from "./project";
 import type { Section } from "./section";
+import type { Service } from "./service";
 import type { SiteTexts } from "./siteText";
 import type { SkillCategory, SkillItem } from "./skill";
 import type { Social } from "./social";
@@ -14,6 +15,7 @@ export type { HeroLayer } from "./heroLayer";
 export type { Profile } from "./profile";
 export type { Project, ProjectTag, ProjectTechStack, TechType, Visibility } from "./project";
 export type { Section } from "./section";
+export type { Service } from "./service";
 export type { SiteTexts } from "./siteText";
 export type { SkillCategory, SkillItem } from "./skill";
 export type { Social } from "./social";
@@ -36,6 +38,7 @@ export interface ApiEndpoints {
   "/api/skill-categories": SkillCategory[];
   "/api/skill-items": SkillItem[];
   "/api/briefs": Brief[];
+  "/api/services": Service[];
 }
 
 export type ApiEndpoint = keyof ApiEndpoints;

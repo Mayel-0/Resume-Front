@@ -1,14 +1,12 @@
 import Hero from '../components/hero'
 import About from '../components/about'
-import Parcours, { ParcoursNarrative } from '../components/parcours'
+import Parcours from '../components/parcours'
 import World from '../components/world'
 import WorldPanel from '../components/worldPanel'
-import Skills from '../components/skills'
-import Projects from '../components/projects'
 import ProjectsHelix from '../components/projectsHelix'
 import WorldContact from '../components/worldContact'
-import Contacts from '../components/contacts'
-import Marquee from '../components/marquee'
+import CalmHome from '../components/calm/calmHome'
+import Services from '../components/services'
 import ErrorPage from './ErrorPage'
 
 import useApi from '../hooks/useApi'
@@ -34,9 +32,11 @@ function HomePage({ onRecovered }: HomePageProps) {
   const briefs = useApi("/api/briefs");
   const skillCategories = useApi("/api/skill-categories");
   const skillsItems = useApi("/api/skill-items");
+  // Facultatif : sans offres (ou API pas encore à jour), la section ne s'affiche pas
+  const services = useApi("/api/services");
 
   const requests = [siteTexts, profil, heroLayers, socials, timeline, sections, projects, projectsTags, briefs, skillCategories, skillsItems];
-  const isLoading = requests.some((request) => request.loading);
+  const isLoading = requests.some((request) => request.loading) || services.loading;
   const failure = requests.find((request) => request.error)?.error;
 
   // Le rideau (preloader / transition) se lève quand tout est chargé
@@ -45,6 +45,27 @@ function HomePage({ onRecovered }: HomePageProps) {
   if (failure) return <ErrorPage cause={failure} onRecovered={onRecovered} />;
   // Les titres sont découpés au montage : il leur faut leur texte dès le départ
   if (siteTexts.loading) return <main />;
+
+  // Sans animation : page classique, lue de haut en bas (design/sans-mouvement)
+  if (prefersReducedMotion()) {
+    return (
+      <main>
+        <CalmHome
+          profil={profil.data[0]}
+          heroLayers={heroLayers.data}
+          socials={socials.data}
+          briefs={briefs.data}
+          sections={sections.data}
+          timeline={timeline.data}
+          skillCategories={skillCategories.data}
+          skillItems={skillsItems.data}
+          projects={projects.data}
+          projectTags={projectsTags.data}
+          services={services.data}
+        />
+      </main>
+    )
+  }
 
   return (
     <main>
@@ -55,18 +76,9 @@ function HomePage({ onRecovered }: HomePageProps) {
         <About briefs={briefs.data} />
         <Parcours timeline={timeline.data} />
         <ProjectsHelix projects={projects.data} projectsTags={projectsTags.data} />
+        <Services services={services.data} />
         <WorldContact socials={socials.data} />
       </World>
-      {/* Mouvement réduit : page classique. Sinon la carte se termine au contact. */}
-      {prefersReducedMotion() && (
-        <>
-          <Marquee items={skillsItems.data.map((item) => item.label)} duration={60} />
-          <ParcoursNarrative sections={sections.data} />
-          <Skills skillCategories={skillCategories.data} skillsItems={skillsItems.data} />
-          <Projects projects={projects.data} projectsTags={projectsTags.data}/>
-          <Contacts socials={socials.data} />
-        </>
-      )}
     </main>
   )
 }

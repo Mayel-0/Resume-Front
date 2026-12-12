@@ -355,3 +355,11 @@ $pad: clamp(1.25rem, 5vw, 4rem);
     transition: none !important;
   }
 }
+
+:root[data-motion="off"] {
+  .site-map *,
+  .site-map *::before,
+  .error-card {
+    transition: none !important;
+  }
+}

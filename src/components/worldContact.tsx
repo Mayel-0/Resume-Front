@@ -3,11 +3,10 @@ import { useWorldActive } from "../context/worldContext";
 import useSiteTexts from "../hooks/useSiteTexts";
 import type { Social } from "../models";
 import WorldPanel from "./worldPanel";
+import { splitSocials } from "../lib/socials";
 
 /** Libellé fixe du bouton (non modifiable depuis l'admin) */
 const WRITE_LABEL = "M'écrire";
-
-const MAILTO = "mailto:";
 
 /** Fin du parcours : la ligne se referme autour du bouton « M'écrire ». Hors du monde, la section classique prend le relais. */
 function WorldContact({ socials = [] }: { socials?: Social[] }) {
@@ -15,8 +14,7 @@ function WorldContact({ socials = [] }: { socials?: Social[] }) {
   const { t } = useSiteTexts();
   if (!world) return null;
 
-  const mail = socials.find((social) => social.href.startsWith(MAILTO));
-  const links = socials.filter((social) => social !== mail);
+  const { mail, links } = splitSocials(socials);
   // Sans adresse e-mail, le CV devient le bouton principal : la ligne a toujours un bouton autour duquel se refermer
 
   return (

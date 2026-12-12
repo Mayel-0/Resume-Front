@@ -1,0 +1,19 @@
+// Ombre de chapitre : la signature des panneaux de la carte, gardée telle quelle
+@mixin chapter-lift {
+  background: var(--bg-2);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 50px 160px -40px color-mix(in srgb, var(--tone) calc(var(--shadow-a) * 100%), transparent),
+    0 18px 60px -22px color-mix(in srgb, var(--tone) calc(var(--shadow-b) * 100%), transparent),
+    0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+
+// Pastille de couleur devant un libellé
+@mixin dot($size: 9px, $color: var(--tone)) {
+  content: "";
+  flex: none;
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+  background: $color;
+}

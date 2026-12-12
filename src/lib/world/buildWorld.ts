@@ -26,6 +26,13 @@ const CONTACT_GAP_MOBILE = 0.3;
 const CTA_LOOP_MARGIN = 12;
 /** Le panneau Contact apparaît un peu avant que la ligne n'atteigne le bouton */
 const CONTACT_LEAD = 0.05;
+/** Micro-entreprise : écart sous l'hélice (en hauteurs d'écran), décalage à droite de la sortie, place laissée à la ligne */
+const SERVICES_GAP_DESKTOP = 0.55;
+const SERVICES_GAP_MOBILE = 0.3;
+const SERVICES_SHIFT = 0.42;
+const SERVICES_SIDE = 0.05;
+/** Le panneau Micro-entreprise apparaît un peu avant que la ligne ne le longe */
+const SERVICES_LEAD = 0.03;
 /** Part de l'écran occupée par la carte entière dans la vue d'ensemble */
 const OVERVIEW_W = 0.9;
 const OVERVIEW_H = 0.86;
@@ -221,6 +228,26 @@ function placeContact(g: Geo, el: HTMLElement, from: HelixLayout | Point, W: num
   return { points, pinch, loop: [x - CTA_LOOP_MARGIN, y - CTA_LOOP_MARGIN, b.width + 2 * CTA_LOOP_MARGIN, b.height + 2 * CTA_LOOP_MARGIN] };
 }
 
+interface Detour {
+  /** Points de la ligne le long du bord droit du panneau */
+  side: [Point, Point];
+  /** Sortie : point de départ du tracé vers le contact */
+  exit: Point;
+}
+
+/** Pose le panneau Micro-entreprise sous la sortie de l'hélice (ou de la dernière étape) : la ligne longe son bord droit. */
+function placeServices(g: Geo, from: HelixLayout | Point, W: number, H: number, mobile: boolean): Detour {
+  const exit: Point = Array.isArray(from) ? from : [from.cx, from.yBottom];
+  // Décalé vers la gauche (-3 %) : la ligne arrive par la droite
+  g.x = mobile ? W / 2 : exit[0] + W * (SERVICES_SHIFT - 0.03);
+  g.y = exit[1] + H * (mobile ? SERVICES_GAP_MOBILE : SERVICES_GAP_DESKTOP) + g.h / 2;
+  const right = mobile ? W * 0.96 : g.x + g.w / 2 + W * SERVICES_SIDE;
+  return {
+    side: [[right, g.y - g.h * 0.3], [right, g.y + g.h * 0.3]],
+    exit: [right - W * 0.02, g.y + g.h / 2 + H * 0.08],
+  };
+}
+
 interface Box { x: number; y: number; w: number; h: number }
 
 /** Cadre qui contient tous les points et tous les panneaux : la vue d'ensemble. */
@@ -261,9 +288,10 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
   const H = stage.clientHeight || window.innerHeight;
   const mobile = W < MOBILE_BREAKPOINT;
   const everyPanel = [...stage.querySelectorAll<HTMLElement>("[data-panel]")];
-  const panels = everyPanel.filter((p) => p.dataset.panel !== "card" && p.dataset.panel !== "contact");
+  const panels = everyPanel.filter((p) => !["card", "contact", "services"].includes(p.dataset.panel ?? ""));
   const cardEls = byKind(everyPanel, "card");
   const contactEl = byKind(everyPanel, "contact")[0];
+  const servicesEl = byKind(everyPanel, "services")[0];
   if (!["hero", "about", "title"].every((kind) => byKind(panels, kind).length > 0)) return null;
   const geo = measure(stage, everyPanel);
   place(panels, geo, W, H, mobile);
@@ -276,7 +304,13 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     placeHelix(helix, tg, cards, mobile);
   }
   const route = routeFor(panels, geo, W, H, mobile, helix);
-  const ending = contactEl ? placeContact(geo.get(contactEl) as Geo, contactEl, helix ?? lastPoint(route.points), W, H, mobile) : null;
+  const afterProjects: HelixLayout | Point = helix ?? lastPoint(route.points);
+  const projectsExit: Point = Array.isArray(afterProjects) ? afterProjects : [afterProjects.cx, afterProjects.yBottom];
+  // Micro-entreprise (facultatif) : entre la sortie des projets et le contact, sur le même tracé
+  const servicesGeo = servicesEl && contactEl ? (geo.get(servicesEl) as Geo) : null;
+  const detour = servicesGeo ? placeServices(servicesGeo, afterProjects, W, H, mobile) : null;
+  const contactEnding = contactEl ? placeContact(geo.get(contactEl) as Geo, contactEl, detour?.exit ?? afterProjects, W, H, mobile) : null;
+  const ending = contactEnding && detour ? { ...contactEnding, points: [projectsExit, ...detour.side, ...contactEnding.points] } : contactEnding;
   stage.classList.remove("measuring");
 
   svg.replaceChildren();
@@ -294,6 +328,12 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     g.on = i === 0 ? 0 : Math.max(0, line.fracOf([g.x, g.y]) - 0.025);
     if (g.el.dataset.panel === "about") g.on = Math.max(0, F.aboutIn - 0.02);
   });
+
+  if (servicesGeo && detour && endLine) {
+    servicesGeo.post = true;
+    servicesGeo.on = Math.max(0, endLine.fracOf(detour.side[0]) - SERVICES_LEAD);
+    flat.push(servicesGeo);
+  }
 
   const contactGeo = contactEl && ending ? (geo.get(contactEl) as Geo) : null;
   if (contactGeo) {
@@ -408,6 +448,22 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     const cardBoxes = helix ? cards.map((g): Box => { const q = helix.project(g.anchor, lastPhi); return { x: q.x, y: q.y, w: g.w * 0.6, h: g.h * 0.6 }; }) : [];
     const map = frameAll([...line.samples, ...(endLine?.samples ?? []), ...helixPoints], [...flat, ...cardBoxes], W, H);
     const end = { at: 1, hu: helix ? 1 : undefined, phi: lastPhi };
+    if (servicesGeo && detour && endLine) {
+      // Lisible avant tout : cadré sur la largeur ; trop haut pour l'écran, la caméra le parcourt du haut vers le bas
+      const s = Math.min(1, (W * 0.9) / servicesGeo.w, mobile ? 1 : (H * 0.86) / servicesGeo.h);
+      const visible = (H * 0.86) / s;
+      const postEnd = endLine.fracOf(detour.side[1]);
+      if (servicesGeo.h <= visible) {
+        stops.push({ id: "services", c: [servicesGeo.x, servicesGeo.y], s, hold: 1.1, ...end, post: postEnd });
+      } else {
+        const top = servicesGeo.y - servicesGeo.h / 2 + visible / 2;
+        const bottom = servicesGeo.y + servicesGeo.h / 2 - visible / 2;
+        stops.push(
+          { id: "services", c: [servicesGeo.x, top], s, hold: 0.6, ...end, post: endLine.fracOf(detour.side[0]) },
+          { id: "services-fin", c: [servicesGeo.x, bottom], s, hold: 0.6, turn: true, ...end, post: postEnd },
+        );
+      }
+    }
     stops.push(
       { id: "carte", c: map.c, s: map.s, hold: 0.55, ...end, post: endPinch },
       { id: "contact", c: [contactGeo.x, contactGeo.y], s: 1, hold: 0.9, ...end, post: 1 },
@@ -448,6 +504,7 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
   const panelOf = (stopId: string): HTMLElement => {
     if (stopId === "carte") return projectsTitle ?? titleEl;
     if (stopId === "contact") return must(contactEl);
+    if (stopId.startsWith("services")) return must(servicesEl);
     return stopId.startsWith("projets") ? must(projectsTitle) : must({ accueil: heroEl, "a-propos": aboutEl, parcours: titleEl }[stopId]);
   };
   const overviewLabel = stage.dataset.overview ?? "";
@@ -486,6 +543,6 @@ export function buildWorld(els: WorldElements): WorldHandle | null {
     };
   });
 
-  const targets = () => ({ hero: scrollOfLabel("accueil"), apropos: scrollOfLabel("a-propos"), parcours: scrollOfLabel("parcours"), ...(helix ? { projets: scrollOfLabel("projets-0") } : {}), ...(ending ? { contact: scrollOfLabel("contact") } : {}) });
+  const targets = () => ({ hero: scrollOfLabel("accueil"), apropos: scrollOfLabel("a-propos"), parcours: scrollOfLabel("parcours"), ...(helix ? { projets: scrollOfLabel("projets-0") } : {}), ...(servicesGeo ? { services: scrollOfLabel("services") } : {}), ...(ending ? { contact: scrollOfLabel("contact") } : {}) });
   return { render, intro, targets, progress: () => clamp01(st.progress), scrollAt: (p) => st.start + p * (st.end - st.start) };
 }
